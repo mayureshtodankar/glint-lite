@@ -1,0 +1,921 @@
+====================================================
+Glint Lite Internal Release Audit
+Audit Tool:  1.1.0
+Project:     unknown
+Mode:        full
+Git:         n/a (n/a)
+Host:        MT-MBP16M1Pro (Darwin 25.5.0)
+Shell:       /bin/zsh
+Date:        2026-07-08 15:57:18
+====================================================
+
+Audit Metadata
+--------------
+Audit Tool Version: 1.1.0
+Project Version: unknown
+Audit Mode: full
+Git Commit: n/a
+Git Branch: n/a
+Hostname: MT-MBP16M1Pro
+OS: Darwin
+Kernel: 25.5.0
+Shell: /bin/zsh
+Date: 2026-07-08 15:57:18
+Project Root: /Users/mayuresh.todankar/Documents/Projects/glint/lite/glint-lite-v1
+Duration (seconds): 52
+
+WARN   Production File Integrity
+FAIL   Project Structure
+FAIL   ShellCheck
+WARN   POSIX
+PASS   Security
+PASS   File Hygiene
+PASS   Permissions
+FAIL   Installer
+PASS   Tests
+WARN   Performance
+WARN   Documentation
+WARN   Release
+FAIL   CGI
+FAIL   CLI Smoke
+WARN   Duplicate Functions
+PASS   External Commands
+WARN   HTML
+FAIL   Config Templates
+WARN   Installer Placeholders
+PASS   Release Packaging
+WARN   Developer Snapshot
+PASS   API Surface
+FAIL   Runtime Architecture
+
+====================================================
+Summary
+
+PASS : 7
+WARN : 9
+FAIL : 7
+
+Overall
+61 / 100
+Release Confidence
+★☆☆☆☆
+NOT READY FOR RELEASE
+====================================================
+
+Check Details
+-------------
+
+[WARN] Production File Integrity
+  - [WARN] Not a git repository — production integrity check skipped
+
+[FAIL] Project Structure
+  - [PASS] Found install.sh
+  - [PASS] Found uninstall.sh
+  - [PASS] Found installer/install.sh
+  - [PASS] Found installer/uninstall.sh
+  - [PASS] Found installer/lib/core/loader.sh
+  - [PASS] Found installer/lib/core/common.sh
+  - [PASS] Found installer/lib/system/platform.sh
+  - [FAIL] Missing required file: glintctl
+  - [FAIL] Missing required file: lib/common.sh
+  - [FAIL] Missing required file: lib/platform.sh
+  - [FAIL] Missing required file: cgi-bin/dashboard.sh
+  - [FAIL] Missing required file: cgi-bin/about.sh
+  - [FAIL] Missing required file: cgi-bin/diagnostics.sh
+  - [FAIL] Missing required file: static/app.js
+  - [FAIL] Missing required file: static/style.css
+  - [FAIL] Missing required file: static/logo.svg
+  - [FAIL] Missing required file: config/glint-lite.conf
+  - [PASS] Found README.md
+  - [PASS] Found LICENSE
+  - [PASS] Found CHANGELOG.md
+  - [PASS] Found tests/run_tests.sh
+  - [FAIL] Missing required directory: lib/
+  - [PASS] Found directory installer/
+  - [PASS] Found directory installer/lib/
+  - [PASS] Found directory installer/lib/core/
+  - [PASS] Found directory installer/lib/system/
+  - [PASS] Found directory installer/lib/workflow/
+  - [PASS] Found directory installer/lib/web/
+  - [PASS] Found directory installer/lib/web/backends/
+  - [PASS] Found directory installer/templates/
+  - [FAIL] Missing required directory: cgi-bin/
+  - [FAIL] Missing required directory: cgi-bin/api/
+  - [FAIL] Missing required directory: static/
+  - [FAIL] Missing required directory: config/
+  - [PASS] Found directory tests/
+  - [PASS] Found directory scripts/
+
+[FAIL] ShellCheck
+  - [PASS] ShellCheck found: /opt/homebrew/bin/shellcheck
+  - [FAIL] ShellCheck: extras/selinux/build.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [WARN] ShellCheck skipped for large file: install.sh
+  - [FAIL] ShellCheck: extras/selinux/lib.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [WARN] ShellCheck skipped for large file: install.sh
+  - [WARN] ShellCheck skipped for large file: install.sh
+  - [FAIL] ShellCheck: installer/lib/core/cli.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/core/common.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/core/loader.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/security/selinux-install.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/system/files.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/system/packages.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/system/platform.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/system/security.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/web/api_endpoints.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/web/auth.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/web/backends/apache.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/web/backends/lighttpd.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/web/backends/nginx.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/web/webserver.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/wizard/ui.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/workflow/phases.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/workflow/reinstall.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/workflow/summary.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/lib/workflow/verify.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: installer/uninstall.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/cgi-bin/about.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/cgi-bin/api/health.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/cgi-bin/api/services.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/cgi-bin/api/storage.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/cgi-bin/api/system.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/cgi-bin/dashboard.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/cgi-bin/diagnostics.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/glintctl — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/bootstrap/access.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/bootstrap/cgi.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/bootstrap/helpers.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/bootstrap/init.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/bootstrap/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/bootstrap/perf.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/bootstrap/trace.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/bootstrap/version.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/cache/core.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/cache/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/cache/registry.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/capabilities/probe.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/cpu/cache.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/cpu/collect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/cpu/json.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/cpu/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/cpu/render.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/health/cache.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/health/collect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/health/json.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/health/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/health/render.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/load-all.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/logs/cache.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/logs/collect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/logs/json.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/logs/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/logs/render.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/memory/cache.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/memory/collect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/memory/json.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/memory/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/memory/render.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/network/cache.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/network/collect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/network/json.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/network/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/network/render.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/services/cache.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/services/collect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/services/json.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/services/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/services/render.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/storage/cache.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/storage/collect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/storage/json.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/storage/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/storage/render.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/system/cache.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/system/collect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/system/json.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/system/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/collectors/system/render.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/common.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/cpu.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/health.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/logs.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/memory.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/network.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform-facade.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/apache.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/cache.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/capabilities.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/commands.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/detect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/filesystem.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/init.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/lighttpd.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/nginx.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/openrc.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/runit.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/s6.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/safe.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/systemd.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/sysv.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/platform/webserver.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/render/layout.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/render/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/security/selinux-runtime.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/security/selinux.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/selinux.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/services.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/storage.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/system.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/ui.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: runtime/lib/web/detect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: scripts/benchmark.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/filesystem/paths.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/load.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/logging/core.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/platform/arch.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/platform/detect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/platform/env-detect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/platform/init-detect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/platform/os-detect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/platform/pkg-detect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/platform/selinux-detect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/platform/webserver-detect.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/shell/command.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/shell/escape.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/shell/format.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: shared/shell/string.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/integration/alpine/test_smoke.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/integration/arch/test_smoke.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/integration/debian/test_smoke.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/integration/rhel/test_smoke.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/integration/run_tests.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/integration/suse/test_smoke.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/integration/test_structure.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/run_tests.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/runtime/test_bootstrap.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/runtime/test_modules.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/shared/test_platform_facade.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/shared/test_shared.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/test_api_routes.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/test_avc_audit.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/test_cpu.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/test_health.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/test_network.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/test_platform.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/test_platform_layer.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/test_services.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tests/test_storage.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: tools/selinux/avc-audit.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+  - [FAIL] ShellCheck: uninstall.sh — Unknown value for --severity. Valid options are: error, warning, info, style
+
+[WARN] POSIX
+  - [PASS] sh -n OK: extras/selinux/build.sh
+  - [PASS] sh -n OK: extras/selinux/install.sh
+  - [PASS] sh -n OK: extras/selinux/lib.sh
+  - [PASS] sh -n OK: install.sh
+  - [PASS] sh -n OK: installer/install.sh
+  - [PASS] sh -n OK: installer/lib/core/cli.sh
+  - [PASS] sh -n OK: installer/lib/core/common.sh
+  - [PASS] sh -n OK: installer/lib/core/loader.sh
+  - [PASS] sh -n OK: installer/lib/security/selinux-install.sh
+  - [PASS] sh -n OK: installer/lib/system/files.sh
+  - [PASS] sh -n OK: installer/lib/system/packages.sh
+  - [PASS] sh -n OK: installer/lib/system/platform.sh
+  - [PASS] sh -n OK: installer/lib/system/security.sh
+  - [PASS] sh -n OK: installer/lib/web/api_endpoints.sh
+  - [PASS] sh -n OK: installer/lib/web/auth.sh
+  - [PASS] sh -n OK: installer/lib/web/backends/apache.sh
+  - [PASS] sh -n OK: installer/lib/web/backends/lighttpd.sh
+  - [PASS] sh -n OK: installer/lib/web/backends/nginx.sh
+  - [PASS] sh -n OK: installer/lib/web/webserver.sh
+  - [PASS] sh -n OK: installer/lib/wizard/ui.sh
+  - [PASS] sh -n OK: installer/lib/workflow/phases.sh
+  - [PASS] sh -n OK: installer/lib/workflow/reinstall.sh
+  - [PASS] sh -n OK: installer/lib/workflow/summary.sh
+  - [PASS] sh -n OK: installer/lib/workflow/verify.sh
+  - [PASS] sh -n OK: installer/uninstall.sh
+  - [PASS] sh -n OK: runtime/cgi-bin/about.sh
+  - [PASS] sh -n OK: runtime/cgi-bin/api/health.sh
+  - [PASS] sh -n OK: runtime/cgi-bin/api/services.sh
+  - [PASS] sh -n OK: runtime/cgi-bin/api/storage.sh
+  - [PASS] sh -n OK: runtime/cgi-bin/api/system.sh
+  - [PASS] sh -n OK: runtime/cgi-bin/dashboard.sh
+  - [PASS] sh -n OK: runtime/cgi-bin/diagnostics.sh
+  - [PASS] sh -n OK: runtime/glintctl
+  - [PASS] sh -n OK: runtime/lib/bootstrap/access.sh
+  - [PASS] sh -n OK: runtime/lib/bootstrap/cgi.sh
+  - [PASS] sh -n OK: runtime/lib/bootstrap/helpers.sh
+  - [PASS] sh -n OK: runtime/lib/bootstrap/init.sh
+  - [PASS] sh -n OK: runtime/lib/bootstrap/load.sh
+  - [PASS] sh -n OK: runtime/lib/bootstrap/perf.sh
+  - [PASS] sh -n OK: runtime/lib/bootstrap/trace.sh
+  - [PASS] sh -n OK: runtime/lib/bootstrap/version.sh
+  - [PASS] sh -n OK: runtime/lib/cache/core.sh
+  - [PASS] sh -n OK: runtime/lib/cache/load.sh
+  - [PASS] sh -n OK: runtime/lib/cache/registry.sh
+  - [PASS] sh -n OK: runtime/lib/capabilities/probe.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/cpu/cache.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/cpu/collect.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/cpu/json.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/cpu/load.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/cpu/render.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/health/cache.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/health/collect.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/health/json.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/health/load.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/health/render.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/load-all.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/logs/cache.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/logs/collect.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/logs/json.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/logs/load.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/logs/render.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/memory/cache.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/memory/collect.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/memory/json.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/memory/load.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/memory/render.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/network/cache.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/network/collect.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/network/json.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/network/load.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/network/render.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/services/cache.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/services/collect.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/services/json.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/services/load.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/services/render.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/storage/cache.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/storage/collect.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/storage/json.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/storage/load.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/storage/render.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/system/cache.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/system/collect.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/system/json.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/system/load.sh
+  - [PASS] sh -n OK: runtime/lib/collectors/system/render.sh
+  - [PASS] sh -n OK: runtime/lib/common.sh
+  - [PASS] sh -n OK: runtime/lib/cpu.sh
+  - [PASS] sh -n OK: runtime/lib/health.sh
+  - [PASS] sh -n OK: runtime/lib/logs.sh
+  - [PASS] sh -n OK: runtime/lib/memory.sh
+  - [PASS] sh -n OK: runtime/lib/network.sh
+  - [PASS] sh -n OK: runtime/lib/platform-facade.sh
+  - [PASS] sh -n OK: runtime/lib/platform.sh
+  - [PASS] sh -n OK: runtime/lib/platform/apache.sh
+  - [PASS] sh -n OK: runtime/lib/platform/cache.sh
+  - [PASS] sh -n OK: runtime/lib/platform/capabilities.sh
+  - [PASS] sh -n OK: runtime/lib/platform/commands.sh
+  - [PASS] sh -n OK: runtime/lib/platform/detect.sh
+  - [PASS] sh -n OK: runtime/lib/platform/filesystem.sh
+  - [PASS] sh -n OK: runtime/lib/platform/init.sh
+  - [PASS] sh -n OK: runtime/lib/platform/lighttpd.sh
+  - [PASS] sh -n OK: runtime/lib/platform/load.sh
+  - [PASS] sh -n OK: runtime/lib/platform/nginx.sh
+  - [PASS] sh -n OK: runtime/lib/platform/openrc.sh
+  - [PASS] sh -n OK: runtime/lib/platform/runit.sh
+  - [PASS] sh -n OK: runtime/lib/platform/s6.sh
+  - [PASS] sh -n OK: runtime/lib/platform/safe.sh
+  - [PASS] sh -n OK: runtime/lib/platform/systemd.sh
+  - [PASS] sh -n OK: runtime/lib/platform/sysv.sh
+  - [PASS] sh -n OK: runtime/lib/platform/webserver.sh
+  - [PASS] sh -n OK: runtime/lib/render/layout.sh
+  - [PASS] sh -n OK: runtime/lib/render/load.sh
+  - [PASS] sh -n OK: runtime/lib/security/selinux-runtime.sh
+  - [PASS] sh -n OK: runtime/lib/security/selinux.sh
+  - [PASS] sh -n OK: runtime/lib/selinux.sh
+  - [PASS] sh -n OK: runtime/lib/services.sh
+  - [PASS] sh -n OK: runtime/lib/storage.sh
+  - [PASS] sh -n OK: runtime/lib/system.sh
+  - [PASS] sh -n OK: runtime/lib/ui.sh
+  - [PASS] sh -n OK: runtime/lib/web/detect.sh
+  - [PASS] sh -n OK: scripts/benchmark.sh
+  - [PASS] sh -n OK: shared/filesystem/paths.sh
+  - [PASS] sh -n OK: shared/load.sh
+  - [PASS] sh -n OK: shared/logging/core.sh
+  - [PASS] sh -n OK: shared/platform/arch.sh
+  - [PASS] sh -n OK: shared/platform/detect.sh
+  - [PASS] sh -n OK: shared/platform/env-detect.sh
+  - [PASS] sh -n OK: shared/platform/init-detect.sh
+  - [PASS] sh -n OK: shared/platform/os-detect.sh
+  - [PASS] sh -n OK: shared/platform/pkg-detect.sh
+  - [PASS] sh -n OK: shared/platform/selinux-detect.sh
+  - [PASS] sh -n OK: shared/platform/webserver-detect.sh
+  - [PASS] sh -n OK: shared/shell/command.sh
+  - [PASS] sh -n OK: shared/shell/escape.sh
+  - [PASS] sh -n OK: shared/shell/format.sh
+  - [PASS] sh -n OK: shared/shell/string.sh
+  - [PASS] sh -n OK: tests/integration/alpine/test_smoke.sh
+  - [PASS] sh -n OK: tests/integration/arch/test_smoke.sh
+  - [PASS] sh -n OK: tests/integration/debian/test_smoke.sh
+  - [PASS] sh -n OK: tests/integration/rhel/test_smoke.sh
+  - [PASS] sh -n OK: tests/integration/run_tests.sh
+  - [PASS] sh -n OK: tests/integration/suse/test_smoke.sh
+  - [PASS] sh -n OK: tests/integration/test_structure.sh
+  - [PASS] sh -n OK: tests/run_tests.sh
+  - [PASS] sh -n OK: tests/runtime/test_bootstrap.sh
+  - [PASS] sh -n OK: tests/runtime/test_modules.sh
+  - [PASS] sh -n OK: tests/shared/test_platform_facade.sh
+  - [PASS] sh -n OK: tests/shared/test_shared.sh
+  - [PASS] sh -n OK: tests/test_api_routes.sh
+  - [PASS] sh -n OK: tests/test_avc_audit.sh
+  - [PASS] sh -n OK: tests/test_cpu.sh
+  - [PASS] sh -n OK: tests/test_health.sh
+  - [PASS] sh -n OK: tests/test_network.sh
+  - [PASS] sh -n OK: tests/test_platform.sh
+  - [PASS] sh -n OK: tests/test_platform_layer.sh
+  - [PASS] sh -n OK: tests/test_services.sh
+  - [PASS] sh -n OK: tests/test_storage.sh
+  - [PASS] sh -n OK: tools/selinux/avc-audit.sh
+  - [PASS] sh -n OK: uninstall.sh
+  - [PASS] dash available: /bin/dash
+  - [PASS] All scanned scripts pass dash -n syntax check
+  - [WARN] busybox ash not available (skipped)
+  - [PASS] install.sh passes sh -n (large script checked separately)
+  - [PASS] POSIX shell syntax validation complete
+
+[PASS] Security
+  - [WARN] Marker comment in tests/test_network.sh
+  - [WARN] Marker comment in tests/test_storage.sh
+  - [WARN] Marker comment in tests/test_health.sh
+  - [WARN] Marker comment in tests/test_platform.sh
+  - [WARN] Marker comment in tests/runtime/test_bootstrap.sh
+  - [WARN] Marker comment in tests/runtime/test_modules.sh
+  - [WARN] Marker comment in tests/shared/test_shared.sh
+  - [WARN] Marker comment in tests/test_cpu.sh
+  - [WARN] Marker comment in tests/test_services.sh
+  - [WARN] Marker comment in tests/test_platform_layer.sh
+  - [PASS] No security concerns detected in pattern scan
+
+[PASS] File Hygiene
+  - [PASS] No junk files or CRLF issues detected
+
+[PASS] Permissions
+  - [PASS] Executable: install.sh
+  - [PASS] Executable: uninstall.sh
+  - [PASS] Executable: tests/run_tests.sh
+  - [PASS] Executable: scripts/benchmark.sh
+  - [PASS] Expected scripts are executable
+  - [PASS] No world-writable or 777 files detected
+
+[FAIL] Installer
+  - [PASS] Root install.sh compatibility wrapper present
+  - [PASS] Root uninstall.sh compatibility wrapper present
+  - [FAIL] lib/platform.sh missing (runtime/installer shared platform API)
+  - [PASS] Syntax valid: installer/install.sh
+  - [PASS] Syntax valid: installer/uninstall.sh
+  - [PASS] Syntax valid: install.sh
+  - [PASS] Syntax valid: uninstall.sh
+  - [PASS] Syntax valid: installer/lib/core/cli.sh
+  - [PASS] Syntax valid: installer/lib/core/common.sh
+  - [PASS] Syntax valid: installer/lib/core/loader.sh
+  - [PASS] Syntax valid: installer/lib/security/selinux-install.sh
+  - [PASS] Syntax valid: installer/lib/web/api_endpoints.sh
+  - [PASS] Syntax valid: installer/lib/web/backends/nginx.sh
+  - [PASS] Syntax valid: installer/lib/web/backends/lighttpd.sh
+  - [PASS] Syntax valid: installer/lib/web/backends/apache.sh
+  - [PASS] Syntax valid: installer/lib/web/auth.sh
+  - [PASS] Syntax valid: installer/lib/web/webserver.sh
+  - [PASS] Syntax valid: installer/lib/wizard/ui.sh
+  - [PASS] Syntax valid: installer/lib/system/platform.sh
+  - [PASS] Syntax valid: installer/lib/system/files.sh
+  - [PASS] Syntax valid: installer/lib/system/security.sh
+  - [PASS] Syntax valid: installer/lib/system/packages.sh
+  - [PASS] Syntax valid: installer/lib/workflow/summary.sh
+  - [PASS] Syntax valid: installer/lib/workflow/phases.sh
+  - [PASS] Syntax valid: installer/lib/workflow/verify.sh
+  - [PASS] Syntax valid: installer/lib/workflow/reinstall.sh
+  - [PASS] Installer group present: installer/lib/core/
+  - [PASS] Installer group present: installer/lib/system/
+  - [PASS] Installer group present: installer/lib/workflow/
+  - [PASS] Installer group present: installer/lib/web/
+  - [PASS] Installer group present: installer/lib/web/backends/
+  - [PASS] installer/install.sh declares version 1.0.0
+  - [PASS] Installer defines install_files()
+  - [PASS] Installer defines install_dependencies()
+  - [PASS] Installer defines configure_selected_server()
+  - [PASS] Installer defines backend_configure()
+  - [PASS] Installer defines backend_reload()
+  - [PASS] Installer defines detect_os()
+  - [PASS] Installer defines detect_package_manager()
+  - [PASS] Runtime lib/ is free of installer libraries
+  - [PASS] Template present: installer/templates/lighttpd/95-glint-lite.conf.in
+  - [PASS] Template present: installer/templates/nginx/glint-lite.conf.in
+  - [PASS] Template present: installer/templates/apache/glint-lite.conf.in
+  - [WARN] Missing template: config/glint-lite.conf
+  - [PASS] Nginx template uses @@INSTALL_DIR@@ placeholder
+
+[PASS] Tests
+  - [PASS] Found 9 test suite(s)
+  - [PASS] Test runner exited successfully
+  - [PASS] OK test_shared.sh
+  - [PASS] All tests passed.
+
+[WARN] Performance
+  - [WARN] Benchmark exited with code 1 (may require Linux /proc)
+  - [WARN] Benchmark produced no readable output
+  - [PASS] Dependency available: awk
+  - [PASS] Dependency available: sed
+  - [PASS] Dependency available: grep
+  - [PASS] Dependency available: cut
+  - [PASS] Dependency available: sort
+  - [PASS] Dependency available: tr
+  - [PASS] Dependency available: date
+  - [PASS] Dependency available: hostname
+  - [PASS] All core utilities available
+
+[WARN] Documentation
+  - [PASS] README.md present (11353 bytes)
+  - [PASS] LICENSE present (1080 bytes)
+  - [PASS] CHANGELOG.md present (1562 bytes)
+  - [WARN] Version mismatch: expected unknown, found 1.0.0
+  - [WARN] Version mismatch: expected unknown, found 1.0.0
+  - [PASS] LICENSE appears to declare MIT
+  - [PASS] README describes monitoring focus
+
+[WARN] Release
+  - [PASS] No unusually large production files detected
+  - [WARN] Possible GNU-specific syntax: installer/lib/workflow/verify.sh
+  - [WARN] Possible GNU-specific syntax: runtime/lib/security/selinux-runtime.sh
+  - [WARN] Possible GNU-specific syntax: runtime/lib/security/selinux.sh
+  - [PASS] Internal audit framework isolated at tools/audit/
+  - [PASS] Release statistics collected for 160 scripts
+
+[FAIL] CGI
+  - [FAIL] No CGI scripts found
+
+[FAIL] CLI Smoke
+  - [PASS] install.sh --help exited successfully
+  - [PASS] install.sh --version exited successfully
+  - [PASS] uninstall.sh syntax valid
+  - [FAIL] glintctl not found
+
+[WARN] Duplicate Functions
+  - [WARN] Duplicate function _selinux_load_helpers() in: installer/lib/security/selinux-install.sh,installer/lib/system/security.sh,
+  - [WARN] Duplicate function assert_eq() in: tests/shared/test_platform_facade.sh,tests/shared/test_shared.sh,tests/test_api_routes.sh,tests/test_cpu.sh,tests/test_health.sh,tests/test_network.sh,tests/test_platform.sh,tests/test_platform_layer.sh,tests/test_services.sh,
+  - [WARN] Duplicate function assert_nonempty() in: tests/shared/test_platform_facade.sh,tests/shared/test_shared.sh,tests/test_platform.sh,
+  - [WARN] Duplicate function cache_invalidate_group() in: runtime/lib/cache/registry.sh,runtime/lib/platform/cache.sh,
+  - [WARN] Duplicate function cache_key_path() in: runtime/lib/cache/registry.sh,runtime/lib/platform/cache.sh,
+  - [WARN] Duplicate function cache_read_sig() in: runtime/lib/cache/registry.sh,runtime/lib/platform/cache.sh,
+  - [WARN] Duplicate function cache_registry_describe() in: runtime/lib/cache/registry.sh,runtime/lib/platform/cache.sh,
+  - [WARN] Duplicate function cache_write_sig() in: runtime/lib/cache/registry.sh,runtime/lib/platform/cache.sh,
+  - [WARN] Duplicate function detect_colors() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function detect_web_server() in: runtime/lib/bootstrap/helpers.sh,runtime/lib/web/detect.sh,
+  - [WARN] Duplicate function error() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function format_architecture() in: runtime/lib/bootstrap/helpers.sh,runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function format_bytes() in: runtime/lib/bootstrap/helpers.sh,runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function format_uptime() in: runtime/lib/bootstrap/helpers.sh,runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function get_critical_services() in: runtime/lib/cache/core.sh,
+  - [WARN] Duplicate function glint_debug() in: runtime/lib/bootstrap/trace.sh,runtime/lib/platform/safe.sh,
+  - [WARN] Duplicate function glint_trace() in: runtime/lib/bootstrap/trace.sh,runtime/lib/platform/safe.sh,
+  - [WARN] Duplicate function glint_trace_enabled() in: runtime/lib/bootstrap/trace.sh,runtime/lib/platform/safe.sh,
+  - [WARN] Duplicate function html_attr_escape() in: runtime/lib/bootstrap/helpers.sh,runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function html_escape() in: runtime/lib/bootstrap/helpers.sh,runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function info() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_can_auto_install_deps() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_collect_detected_commands() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_command_exists() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_compat_label() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_compat_score() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_compat_stars() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_cpu_model() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_detect_architecture() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_detect_busybox() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_detect_cgi_directory() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_detect_colors() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_detect_init_full() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_detect_kernel() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_detect_os_full() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_detect_pkg_manager_full() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_detect_shell() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_detect_webservers_list() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_error() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_generate_compatibility_report() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_generate_support_bundle() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_generate_system_report() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_github_issue_template() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_info() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_is_officially_supported() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_log_fail() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_log_msg() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_log_pass() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_log_warn() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_log_write() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_mem_total_mb() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_pkg_probe_capabilities() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_pkg_status_label() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_print_compatibility_summary() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_print_privacy_notice() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_print_url_block() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_report_timestamp() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_run_full_detection() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_sanitize_log_tail() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_section() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_separator() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_show_github_issue_helper() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function inst_success() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_success_kv() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_summary_row() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_timestamp() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function inst_warn() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function is_network_address() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function json_escape() in: runtime/lib/bootstrap/helpers.sh,runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function platform_capabilities_init() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_capability_cache() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_capability_cached() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_capability_value() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_detect_webserver() in: runtime/lib/platform/detect.sh,shared/platform/detect.sh,
+  - [WARN] Duplicate function platform_generate_support_bundle() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function platform_has_cmd() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_has_df() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_has_ethtool() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_has_hostname_cmd() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_has_ifconfig() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_has_ip() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_has_iw() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_has_journalctl() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_has_selinux() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_has_systemd() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_has_uname() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_init() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,shared/platform/detect.sh,
+  - [WARN] Duplicate function platform_network_use_ip() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function platform_print_compatibility_summary() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function platform_print_privacy_notice() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function platform_show_github_issue_helper() in: runtime/lib/platform-facade.sh,runtime/lib/platform.sh,
+  - [WARN] Duplicate function platform_sysfs_fallback_ok() in: runtime/lib/capabilities/probe.sh,runtime/lib/platform/capabilities.sh,
+  - [WARN] Duplicate function print_url_block() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function run_security_detection() in: installer/lib/security/selinux-install.sh,installer/lib/system/security.sh,
+  - [WARN] Duplicate function run_security_policy() in: installer/lib/security/selinux-install.sh,installer/lib/system/security.sh,
+  - [WARN] Duplicate function section() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function selinux_apply_data_contexts() in: installer/lib/security/selinux-install.sh,installer/lib/system/security.sh,
+  - [WARN] Duplicate function selinux_data_context_status() in: installer/lib/security/selinux-install.sh,installer/lib/system/security.sh,
+  - [WARN] Duplicate function selinux_detect() in: installer/lib/security/selinux-install.sh,installer/lib/system/security.sh,
+  - [WARN] Duplicate function selinux_glint_apply_install_contexts() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_avc_count() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_avc_source() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_cache_writable_for_web() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_cache_writable_status() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_configure_contexts() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_contexts_status() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_data_context_ok() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_data_context_status() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_data_dir() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_enterprise_ready() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_expected_contexts() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_fcontext_configured() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_fcontext_ensure() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_fcontexts_configured() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_install_root() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_last_avc_timestamp() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_mode() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_module_name() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_monitoring_status() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_path_labeled() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_path_labels_ok() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_policy_installed() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_policy_status() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_policy_version() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_pp_name() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_print_recommendations() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_security_report() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_status_label() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_tool_available() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_verify_install() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_glint_web_user() in: runtime/lib/security/selinux-runtime.sh,runtime/lib/security/selinux.sh,
+  - [WARN] Duplicate function selinux_monitoring_status() in: installer/lib/security/selinux-install.sh,installer/lib/system/security.sh,
+  - [WARN] Duplicate function selinux_policy_installed() in: installer/lib/security/selinux-install.sh,installer/lib/system/security.sh,
+  - [WARN] Duplicate function selinux_policy_script() in: installer/lib/security/selinux-install.sh,installer/lib/system/security.sh,
+  - [WARN] Duplicate function selinux_prompt_policy() in: installer/lib/security/selinux-install.sh,installer/lib/system/security.sh,
+  - [WARN] Duplicate function success() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function success_kv() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function summary_row() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+  - [WARN] Duplicate function warn() in: installer/lib/wizard/ui.sh,runtime/lib/ui.sh,
+
+[PASS] External Commands
+  - [PASS] printf       1961
+  - [PASS] command      209
+  - [PASS] grep         144
+  - [PASS] read         128
+  - [PASS] awk          115
+  - [PASS] sed          110
+  - [PASS] tr           84
+  - [PASS] rm           84
+  - [PASS] dd           62
+  - [PASS] systemctl    51
+  - [PASS] date         38
+  - [PASS] mkdir        32
+  - [PASS] ip           32
+  - [PASS] head         30
+  - [PASS] test         29
+  - [PASS] curl         28
+  - [PASS] tail         25
+  - [PASS] openssl      23
+  - [PASS] cp           23
+  - [PASS] mv           22
+  - [PASS] chmod        22
+  - [PASS] wc           19
+  - [PASS] cut          19
+  - [PASS] uname        18
+  - [PASS] hostname     15
+  - [PASS] wget         13
+  - [PASS] stat         11
+  - [PASS] mount        11
+  - [PASS] exec         11
+  - [PASS] df           9
+  - [PASS] find         8
+  - [PASS] sort         7
+  - [PASS] ifconfig     5
+  - [PASS] sync         3
+  - [PASS] sleep        3
+  - [PASS] od           2
+  - [PASS] chown        1
+  - [PASS] Available on host: awk
+  - [PASS] Available on host: sed
+  - [PASS] Available on host: grep
+  - [PASS] Available on host: cut
+  - [PASS] Available on host: sort
+  - [PASS] Available on host: tr
+  - [PASS] Available on host: date
+  - [PASS] Available on host: hostname
+  - [PASS] All required utilities available on this host
+
+[WARN] HTML
+  - [WARN] No CGI HTML rendered — scanning lib/common.sh patterns only
+  - [WARN] Could not verify HTML output
+
+[FAIL] Config Templates
+  - [PASS] Template directory exists: installer/templates/lighttpd/
+  - [PASS] CGI template (no INSTALL_DIR required): installer/templates/lighttpd/15-glint-cgi.conf.in
+  - [PASS] @@INSTALL_DIR@@ present: installer/templates/lighttpd/95-glint-lite.conf.in
+  - [FAIL] References missing dashboard.sh: installer/templates/lighttpd/95-glint-lite.conf.in
+  - [FAIL] References missing diagnostics.sh: installer/templates/lighttpd/95-glint-lite.conf.in
+  - [FAIL] References missing about.sh: installer/templates/lighttpd/95-glint-lite.conf.in
+  - [PASS] Shared Lighttpd API routes: installer/templates/lighttpd/95-glint-lite.conf.in
+  - [PASS] Template directory exists: installer/templates/nginx/
+  - [PASS] @@INSTALL_DIR@@ present: installer/templates/nginx/glint-lite.conf.in
+  - [FAIL] References missing dashboard.sh: installer/templates/nginx/glint-lite.conf.in
+  - [FAIL] References missing diagnostics.sh: installer/templates/nginx/glint-lite.conf.in
+  - [FAIL] References missing about.sh: installer/templates/nginx/glint-lite.conf.in
+  - [PASS] Shared Nginx API routes: installer/templates/nginx/glint-lite.conf.in
+  - [PASS] Template directory exists: installer/templates/apache/
+  - [PASS] @@INSTALL_DIR@@ present: installer/templates/apache/glint-lite-suse.conf.in
+  - [FAIL] References missing dashboard.sh: installer/templates/apache/glint-lite-suse.conf.in
+  - [FAIL] References missing diagnostics.sh: installer/templates/apache/glint-lite-suse.conf.in
+  - [FAIL] References missing about.sh: installer/templates/apache/glint-lite-suse.conf.in
+  - [PASS] Shared Apache API routes: installer/templates/apache/glint-lite-suse.conf.in
+  - [PASS] @@INSTALL_DIR@@ present: installer/templates/apache/glint-lite.conf.in
+  - [FAIL] References missing dashboard.sh: installer/templates/apache/glint-lite.conf.in
+  - [FAIL] References missing diagnostics.sh: installer/templates/apache/glint-lite.conf.in
+  - [FAIL] References missing about.sh: installer/templates/apache/glint-lite.conf.in
+  - [PASS] Shared Apache API routes: installer/templates/apache/glint-lite.conf.in
+  - [FAIL] API script missing: api/health.sh
+  - [FAIL] API script missing: api/services.sh
+  - [FAIL] API script missing: api/storage.sh
+  - [FAIL] API script missing: api/system.sh
+  - [PASS] Config template validation complete
+  - [FAIL] Missing application config: config/glint-lite.conf
+
+[WARN] Installer Placeholders
+  - [PASS] Expected placeholder @@GLINT_INSTALL_DIR@@ in installer/install.sh
+  - [PASS] Expected placeholder @@HTTP_AUTH_BLOCK@@ in installer/lib/web/api_endpoints.sh
+  - [PASS] Expected placeholder @@INSTALL_DIR@@ in installer/lib/web/api_endpoints.sh
+  - [PASS] Expected placeholder @@LAN_ONLY_BLOCK@@ in installer/lib/web/api_endpoints.sh
+  - [PASS] Expected placeholder @@APACHE_CGI_ROOT@@ in installer/templates/apache/glint-lite-suse.conf.in
+  - [PASS] Expected placeholder @@GLINT_APACHE_API_REWRITE_RULES@@ in installer/templates/apache/glint-lite-suse.conf.in
+  - [PASS] Expected placeholder @@HTTP_AUTH_BLOCK@@ in installer/templates/apache/glint-lite-suse.conf.in
+  - [PASS] Expected placeholder @@INSTALL_DIR@@ in installer/templates/apache/glint-lite-suse.conf.in
+  - [PASS] Expected placeholder @@LAN_ONLY_BLOCK@@ in installer/templates/apache/glint-lite-suse.conf.in
+  - [PASS] Expected placeholder @@WEB_USER@@ in installer/templates/apache/glint-lite-suse.conf.in
+  - [PASS] Expected placeholder @@GLINT_APACHE_API_REWRITE_RULES@@ in installer/templates/apache/glint-lite.conf.in
+  - [PASS] Expected placeholder @@HTTP_AUTH_BLOCK@@ in installer/templates/apache/glint-lite.conf.in
+  - [PASS] Expected placeholder @@INSTALL_DIR@@ in installer/templates/apache/glint-lite.conf.in
+  - [PASS] Expected placeholder @@LAN_ONLY_BLOCK@@ in installer/templates/apache/glint-lite.conf.in
+  - [PASS] Expected placeholder @@WEB_USER@@ in installer/templates/apache/glint-lite.conf.in
+  - [PASS] Expected placeholder @@CGI_ASSIGN_BLOCK@@ in installer/templates/lighttpd/15-glint-cgi.conf.in
+  - [PASS] Expected placeholder @@CGI_BIN_ALIAS_BLOCK@@ in installer/templates/lighttpd/15-glint-cgi.conf.in
+  - [PASS] Expected placeholder @@WEB_USER@@ in installer/templates/lighttpd/15-glint-cgi.conf.in
+  - [PASS] Expected placeholder @@GLINT_LIGHTTPD_API_REWRITE_RULES@@ in installer/templates/lighttpd/95-glint-lite.conf.in
+  - [PASS] Expected placeholder @@HTTP_AUTH_BLOCK@@ in installer/templates/lighttpd/95-glint-lite.conf.in
+  - [PASS] Expected placeholder @@INSTALL_DIR@@ in installer/templates/lighttpd/95-glint-lite.conf.in
+  - [PASS] Expected placeholder @@LAN_ONLY_BLOCK@@ in installer/templates/lighttpd/95-glint-lite.conf.in
+  - [PASS] Expected placeholder @@WEB_USER@@ in installer/templates/lighttpd/95-glint-lite.conf.in
+  - [PASS] Expected placeholder @@GLINT_NGINX_API_LOCATIONS@@ in installer/templates/nginx/glint-lite.conf.in
+  - [PASS] Expected placeholder @@HTTP_AUTH_BLOCK@@ in installer/templates/nginx/glint-lite.conf.in
+  - [PASS] Expected placeholder @@INSTALL_DIR@@ in installer/templates/nginx/glint-lite.conf.in
+  - [PASS] Expected placeholder @@LAN_ONLY_BLOCK@@ in installer/templates/nginx/glint-lite.conf.in
+  - [PASS] Expected placeholder @@WEB_USER@@ in installer/templates/nginx/glint-lite.conf.in
+  - [WARN] Placeholder @@GLINT_INSTALL_DIR@@ in runtime/cgi-bin/about.sh
+  - [WARN] Placeholder @@GLINT_INSTALL_DIR@@ in runtime/cgi-bin/api/health.sh
+  - [WARN] Placeholder @@GLINT_INSTALL_DIR@@ in runtime/cgi-bin/api/services.sh
+  - [WARN] Placeholder @@GLINT_INSTALL_DIR@@ in runtime/cgi-bin/api/storage.sh
+  - [WARN] Placeholder @@GLINT_INSTALL_DIR@@ in runtime/cgi-bin/api/system.sh
+  - [WARN] Placeholder @@GLINT_INSTALL_DIR@@ in runtime/cgi-bin/dashboard.sh
+  - [WARN] Placeholder @@GLINT_INSTALL_DIR@@ in runtime/cgi-bin/diagnostics.sh
+  - [WARN] Placeholder @@GLINT_APACHE_API_REWRITE_RULES@@ in tests/test_api_routes.sh
+  - [PASS] No invalid unresolved placeholders detected
+
+[PASS] Release Packaging
+  - [PASS] No unwanted packaging artifacts detected
+  - [PASS] Core release files LICENSE and README present
+
+[WARN] Developer Snapshot
+  - [WARN] Check script exited with error
+
+[PASS] API Surface
+  - [PASS] Uses shared API routes (@@GLINT_APACHE_API_REWRITE_RULES@@): installer/templates/apache/glint-lite.conf.in
+  - [PASS] Uses shared API routes (@@GLINT_APACHE_API_REWRITE_RULES@@): installer/templates/apache/glint-lite-suse.conf.in
+  - [PASS] Uses shared API routes (@@GLINT_LIGHTTPD_API_REWRITE_RULES@@): installer/templates/lighttpd/95-glint-lite.conf.in
+  - [PASS] Uses shared API routes (@@GLINT_NGINX_API_LOCATIONS@@): installer/templates/nginx/glint-lite.conf.in
+  - [PASS] Apache rewrite rules exposes all 4 API routes
+  - [PASS] Lighttpd rewrite rules exposes all 4 API routes
+  - [PASS] Nginx API locations exposes all 4 API routes
+  - [PASS] API route counts match across backends (4)
+  - [PASS] API Surface Consistency
+
+[FAIL] Runtime Architecture
+  - [PASS] Runtime imports Installer
+  - [PASS] Installer imports Runtime
+  - [FAIL] Missing single runtime bootstrap in lib/common.sh
+  - [FAIL] Missing runtime symbol: cache_key_path
+  - [FAIL] Missing runtime symbol: init_detect
+  - [FAIL] Missing runtime symbol: platform_os_id
+  - [FAIL] Missing runtime symbol: platform_pkg_manager
+  - [FAIL] Missing runtime symbol: cache_read
+  - [FAIL] Missing runtime symbol: cache_write
+  - [FAIL] Missing runtime symbol: detect_init_system
+
+External Commands
+-----------------
+printf 1961
+ command 209
+ grep 144
+ read 128
+ awk 115
+ sed 110
+ tr 84
+ rm 84
+ dd 62
+ systemctl 51
+ date 38
+ mkdir 32
+ ip 32
+ head 30
+ test 29
+ curl 28
+ tail 25
+ openssl 23
+ cp 23
+ mv 22
+ chmod 22
+ wc 19
+ cut 19
+ uname 18
+ hostname 15
+ wget 13
+ stat 11
+ mount 11
+ exec 11
+ df 9
+ find 8
+ sort 7
+ ifconfig 5
+ sync 3
+ sleep 3
+ od 2
+ chown 1
+
+Statistics
+----------
+ShellCheck scripts scanned: 160
+ShellCheck failures: 157
+POSIX sh -n passed: 160
+POSIX sh -n failed: 0
+Security findings: 0
+Junk files: 0
+CRLF files: 0
+World-writable files: 0
+Mode 777 files: 0
+Test suites found: 9
+Version (lib/common.sh): n/a
+Version (install.sh): n/a
+Version (README.md): 1.0.0
+Version (CHANGELOG.md): 1.0.0
+Total scripts: 160
+Lines of shell code: 21394
+Function definitions: 1131
+Average lines per function: 18
+Largest script (lines): 2177
+Largest script file: runtime/glintctl
+Top external commands: grep 144; awk 115; sed 110; tr 84; dd 62; systemctl 51; date 38; ip 32; cut 19; hostname 15; 
+Large files (>100KB): 0
+GNU portability warnings: 3
+CGI scripts checked: 0
+CGI issues: 0
+Duplicate function names: 139
+Config templates: 5
+Placeholder failures: 0
+Placeholder warnings: 8
+Unwanted packaging files: 0
+Public API endpoints: 4

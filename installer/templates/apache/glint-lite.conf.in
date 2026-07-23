@@ -1,0 +1,35 @@
+# Glint Lite - Apache configuration
+# Managed by install.sh from config/apache/glint-lite.conf.in
+# Web user: @@WEB_USER@@
+#
+# Public URL:  http://SERVER/glint/
+# Static files: http://SERVER/glint/static/
+# Diagnostics:  http://SERVER/glint/diagnostics
+# About:        http://SERVER/glint/about
+#
+# Requires alias, rewrite, and CGI modules.
+
+# --- Canonical dashboard URL --------------------------------------------------
+RedirectMatch ^/glint$ /glint/
+
+# --- Static assets and CGI script alias ---------------------------------------
+Alias /glint/static "@@INSTALL_DIR@@/static"
+ScriptAlias /glint/ "@@INSTALL_DIR@@/cgi-bin/"
+
+# --- CGI directory: clean URLs, execution, optional auth/LAN ------------------
+<Directory "@@INSTALL_DIR@@/cgi-bin">
+    RewriteEngine On
+    RewriteRule ^dashboard/?$ dashboard.sh [L]
+    RewriteRule ^diagnostics/?$ diagnostics.sh [L]
+    RewriteRule ^about/?$ about.sh [L]
+@@GLINT_APACHE_API_REWRITE_RULES@@
+    DirectoryIndex dashboard.sh
+    Options +ExecCGI
+    AddHandler cgi-script .sh
+@@APACHE_ACCESS_BLOCK@@
+</Directory>
+
+# --- Static directory permissions ---------------------------------------------
+<Directory "@@INSTALL_DIR@@/static">
+@@APACHE_ACCESS_BLOCK@@
+</Directory>

@@ -1,0 +1,44 @@
+# Glint Lite - Apache configuration (SUSE / openSUSE)
+# Managed by install.sh from installer/templates/apache/glint-lite-suse.conf.in
+# Web user: @@WEB_USER@@
+#
+# SUSE only allows CGI execution in unlocked directories under /srv/www/cgi-bin/.
+# install.sh creates /srv/www/cgi-bin/glint -> @@INSTALL_DIR@@/cgi-bin
+
+# --- Canonical dashboard URL --------------------------------------------------
+RedirectMatch ^/glint$ /glint/
+
+# --- Static assets and CGI script alias ---------------------------------------
+Alias /glint/static "@@INSTALL_DIR@@/static"
+ScriptAlias /glint/ "@@APACHE_CGI_ROOT@@/"
+
+# --- Parent CGI directory (symlink traversal) ---------------------------------
+<Directory "/srv/www/cgi-bin">
+    Options +FollowSymLinks
+    Require all granted
+</Directory>
+
+# --- CGI directory: clean URLs, execution, optional auth/LAN ------------------
+<Directory "@@APACHE_CGI_ROOT@@">
+    RewriteEngine On
+    RewriteRule ^dashboard/?$ dashboard.sh [L]
+    RewriteRule ^diagnostics/?$ diagnostics.sh [L]
+    RewriteRule ^about/?$ about.sh [L]
+@@GLINT_APACHE_API_REWRITE_RULES@@
+    DirectoryIndex dashboard.sh
+    Options +ExecCGI +FollowSymLinks
+    AddHandler cgi-script .sh
+@@APACHE_ACCESS_BLOCK@@
+</Directory>
+
+# --- Install tree traversal for symlinked CGI and static assets ---------------
+# Keep this open for path walk only; auth is enforced on cgi-bin/ and static/.
+<Directory "@@INSTALL_DIR@@">
+    Options +FollowSymLinks
+    Require all granted
+</Directory>
+
+# --- Static directory permissions ---------------------------------------------
+<Directory "@@INSTALL_DIR@@/static">
+@@APACHE_ACCESS_BLOCK@@
+</Directory>

@@ -1,0 +1,8 @@
+  httpd.service            loaded active running The Apache HTTP Server
+  sshd.service             loaded active running OpenSSH server daemon
+  NetworkManager.service   loaded active running Network Manager
+  chronyd.service          loaded active running NTP client/server
+  systemd-journald.service loaded active running Journal Service
+  getty@tty1.service       loaded active running Getty on tty1
+  rsyslog.service          loaded active running System Logging Service
+  nginx.service            loaded active running nginx HTTP server

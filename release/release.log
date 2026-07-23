@@ -1,0 +1,120 @@
+Glint Lite Release Validation
+Version: 1.0.0
+Root: /Users/mayuresh.todankar/Documents/GitHub/glint-lite
+Started: 2026-07-24 03:10:41
+
+[2026-07-24 03:10:41] STAGE START: Architecture Audit
+[2026-07-24 03:10:41] PASS: Runtime Contracts frozen document present
+[2026-07-24 03:10:41] PASS: Shared layer present
+[2026-07-24 03:10:41] PASS: Runtime does not import installer/extras
+[2026-07-24 03:10:41] PASS: Installer does not import runtime collectors
+[2026-07-24 03:10:41] PASS: Web backend isolation directory present
+[2026-07-24 03:10:47] PASS: Duplicate function audit
+[2026-07-24 03:10:47] STAGE END: Architecture Audit status=PASS rc=0 duration=6s
+[2026-07-24 03:10:47] STAGE START: Static Audit
+[2026-07-24 03:10:47] PASS: No TODO/FIXME/debug markers in production paths
+[2026-07-24 03:10:47] PASS: No chmod 777 in product paths
+[2026-07-24 03:10:48] PASS: No prohibited platform calls outside abstractions
+[2026-07-24 03:10:48] STAGE END: Static Audit status=PASS rc=0 duration=1s
+[2026-07-24 03:10:48] STAGE START: POSIX Validation
+[2026-07-24 03:11:01] PASS: dash available for optional validation
+[2026-07-24 03:11:01] PASS: POSIX sh -n and bash-ism scan clean
+[2026-07-24 03:11:01] STAGE END: POSIX Validation status=PASS rc=0 duration=13s
+[2026-07-24 03:11:01] STAGE START: ShellCheck
+[2026-07-24 03:11:01] PASS: ShellCheck found: /opt/homebrew/bin/shellcheck
+[2026-07-24 03:11:01] PASS: install.sh
+[2026-07-24 03:11:02] PASS: runtime/glintctl
+[2026-07-24 03:11:02] PASS: runtime/lib/bootstrap/access.sh
+[2026-07-24 03:11:02] PASS: runtime/lib/bootstrap/bootstrap.sh
+[2026-07-24 03:11:02] PASS: runtime/lib/bootstrap/cgi.sh
+[2026-07-24 03:11:02] PASS: runtime/lib/bootstrap/helpers.sh
+[2026-07-24 03:11:02] PASS: runtime/lib/bootstrap/init.sh
+[2026-07-24 03:11:02] PASS: runtime/lib/bootstrap/load.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/bootstrap/perf.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/bootstrap/trace.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/bootstrap/version.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/maintenance/cache.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/maintenance/common.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/maintenance/doctor.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/maintenance/load.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/maintenance/permissions.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/maintenance/repair.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/maintenance/runtime.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/maintenance/security.sh
+[2026-07-24 03:11:03] PASS: runtime/lib/maintenance/webserver.sh
+[2026-07-24 03:11:03] PASS: shared/load.sh
+[2026-07-24 03:11:03] PASS: tools/release/audit.sh
+[2026-07-24 03:11:04] PASS: tools/release/docs_check.sh
+[2026-07-24 03:11:04] PASS: tools/release/fingerprint.sh
+[2026-07-24 03:11:04] PASS: tools/release/license_check.sh
+[2026-07-24 03:11:04] PASS: tools/release/package_release.sh
+[2026-07-24 03:11:04] PASS: tools/release/posix_check.sh
+[2026-07-24 03:11:04] PASS: tools/release/release.sh
+[2026-07-24 03:11:04] PASS: tools/release/shellcheck.sh
+[2026-07-24 03:11:04] PASS: tools/release/sign_release.sh
+[2026-07-24 03:11:04] PASS: tools/release/static_audit.sh
+[2026-07-24 03:11:04] PASS: tools/release/version_check.sh
+[2026-07-24 03:11:04] PASS: tools/release/lib/common.sh
+[2026-07-24 03:11:04] PASS: Checked 33 entrypoint/script(s) at error severity
+[2026-07-24 03:11:04] STAGE END: ShellCheck status=PASS rc=0 duration=3s
+[2026-07-24 03:11:04] STAGE START: Runtime Tests
+[2026-07-24 03:11:29] PASS: tests/run_tests.sh
+[2026-07-24 03:11:29] STAGE END: Runtime Tests status=PASS rc=0 duration=25s
+[2026-07-24 03:11:29] STAGE START: Installer Tests
+[2026-07-24 03:11:29] PASS: test_installer_matrix_smoke.sh
+[2026-07-24 03:11:30] PASS: test_installer_api_audit.sh
+[2026-07-24 03:11:30] PASS: test_backend_compliance.sh
+[2026-07-24 03:11:30] PASS: test_uninstall_idempotent.sh
+[2026-07-24 03:11:30] PASS: test_path_registry.sh
+[2026-07-24 03:11:30] PASS: test_platform_services.sh
+[2026-07-24 03:11:30] STAGE END: Installer Tests status=PASS rc=0 duration=1s
+[2026-07-24 03:11:30] STAGE START: Integration Tests
+[2026-07-24 03:11:30] PASS: integration suite
+[2026-07-24 03:11:30] STAGE END: Integration Tests status=PASS rc=0 duration=0s
+[2026-07-24 03:11:30] STAGE START: Documentation Audit
+[2026-07-24 03:11:30] PASS: README.md
+[2026-07-24 03:11:30] PASS: LICENSE
+[2026-07-24 03:11:30] PASS: NOTICE
+[2026-07-24 03:11:30] PASS: COPYRIGHT
+[2026-07-24 03:11:30] PASS: CHANGELOG.md
+[2026-07-24 03:11:31] PASS: docs/ARCHITECTURE.md
+[2026-07-24 03:11:31] PASS: docs/ROADMAP.md
+[2026-07-24 03:11:31] PASS: docs/RUNTIME.md
+[2026-07-24 03:11:31] PASS: docs/INSTALLER.md
+[2026-07-24 03:11:31] PASS: docs/BACKENDS.md
+[2026-07-24 03:11:31] PASS: docs/SECURITY.md
+[2026-07-24 03:11:31] PASS: docs/TESTING.md
+[2026-07-24 03:11:31] PASS: docs/RUNTIME_CONTRACTS.md
+[2026-07-24 03:11:31] PASS: docs/SELINUX_RUNTIME_VALIDATION.md
+[2026-07-24 03:11:32] PASS: No broken relative markdown links detected
+[2026-07-24 03:11:32] STAGE END: Documentation Audit status=PASS rc=0 duration=2s
+[2026-07-24 03:11:32] STAGE START: Version Consistency
+[2026-07-24 03:11:32] PASS: Canonical version: 1.0.0
+[2026-07-24 03:11:32] PASS: runtime version.sh: 1.0.0
+[2026-07-24 03:11:32] PASS: installer/install.sh: 1.0.0
+[2026-07-24 03:11:32] PASS: installer/uninstall.sh: 1.0.0
+[2026-07-24 03:11:32] PASS: INST_VERSION: 1.0.0
+[2026-07-24 03:11:32] PASS: README.md version
+[2026-07-24 03:11:32] PASS: CHANGELOG.md has [1.0.0] section
+[2026-07-24 03:11:32] PASS: Package basename: glint-lite-1.0.0.tar.gz
+[2026-07-24 03:11:32] STAGE END: Version Consistency status=PASS rc=0 duration=0s
+[2026-07-24 03:11:32] STAGE START: License Verification
+[2026-07-24 03:11:32] PASS: LICENSE present (GNU AGPL v3)
+[2026-07-24 03:11:32] PASS: Copyright notice in LICENSE
+[2026-07-24 03:11:32] PASS: NOTICE declares AGPL
+[2026-07-24 03:11:32] PASS: NOTICE present
+[2026-07-24 03:11:32] PASS: COPYRIGHT present (non-empty)
+[2026-07-24 03:11:32] PASS: Third-party / security docs available for acknowledgements
+[2026-07-24 03:11:32] STAGE END: License Verification status=PASS rc=0 duration=0s
+[2026-07-24 03:11:32] STAGE START: Package Generation
+[2026-07-24 03:11:33] PASS: Created glint-lite-1.0.0.tar.gz
+[2026-07-24 03:11:33] PASS: Created manifest.txt
+[2026-07-24 03:11:33] STAGE END: Package Generation status=PASS rc=0 duration=1s
+[2026-07-24 03:11:33] STAGE START: Fingerprint Generation
+[2026-07-24 03:11:33] PASS: SHA256SUMS
+[2026-07-24 03:11:33] PASS: SHA512SUMS
+[2026-07-24 03:11:33] STAGE END: Fingerprint Generation status=PASS rc=0 duration=0s
+[2026-07-24 03:11:33] STAGE START: Release Signing
+[2026-07-24 03:11:33] SKIP: No GPG secret key configured (set GLINT_RELEASE_GPG_KEY to enable)
+[2026-07-24 03:11:33] STAGE END: Release Signing status=SKIPPED rc=0 duration=0s
+[2026-07-24 03:11:33] RESULT overall=0 gate=1 failed= duration=52s

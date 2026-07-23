@@ -1,0 +1,61 @@
+# Glint Lite - Nginx location snippet
+# Installed to /etc/nginx/snippets/glint-lite.conf
+# Included from the active server block by install.sh
+# Web user: @@WEB_USER@@
+#
+# Public URL:  http://SERVER/glint/
+# Static files: http://SERVER/glint/static/
+# Diagnostics:  http://SERVER/glint/diagnostics
+# About:        http://SERVER/glint/about
+#
+# Requires fcgiwrap (unix:/var/run/fcgiwrap.socket).
+
+# --- Canonical dashboard URL --------------------------------------------------
+location = /glint {
+    return 301 /glint/;
+}
+
+# --- Static assets ------------------------------------------------------------
+location /glint/static/ {
+    alias @@INSTALL_DIR@@/static/;@@HTTP_AUTH_BLOCK@@@@LAN_ONLY_BLOCK@@
+}
+
+# --- Dashboard (root and /dashboard clean URLs) -------------------------------
+location = /glint/ {
+    gzip off;
+    fastcgi_pass unix:/var/run/fcgiwrap.socket;
+    include /etc/nginx/fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME @@INSTALL_DIR@@/cgi-bin/dashboard.sh;@@HTTP_AUTH_BLOCK@@@@LAN_ONLY_BLOCK@@
+}
+
+location = /glint/dashboard {
+    gzip off;
+    fastcgi_pass unix:/var/run/fcgiwrap.socket;
+    include /etc/nginx/fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME @@INSTALL_DIR@@/cgi-bin/dashboard.sh;@@HTTP_AUTH_BLOCK@@@@LAN_ONLY_BLOCK@@
+}
+
+# --- Diagnostics and About ----------------------------------------------------
+location = /glint/diagnostics {
+    gzip off;
+    fastcgi_pass unix:/var/run/fcgiwrap.socket;
+    include /etc/nginx/fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME @@INSTALL_DIR@@/cgi-bin/diagnostics.sh;@@HTTP_AUTH_BLOCK@@@@LAN_ONLY_BLOCK@@
+}
+
+location = /glint/about {
+    gzip off;
+    fastcgi_pass unix:/var/run/fcgiwrap.socket;
+    include /etc/nginx/fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME @@INSTALL_DIR@@/cgi-bin/about.sh;@@HTTP_AUTH_BLOCK@@@@LAN_ONLY_BLOCK@@
+}
+
+# --- JSON API endpoints -------------------------------------------------------
+@@GLINT_NGINX_API_LOCATIONS@@
+# --- Legacy *.sh CGI paths ----------------------------------------------------
+location ~ ^/glint/(.+\.sh)$ {
+    gzip off;
+    fastcgi_pass unix:/var/run/fcgiwrap.socket;
+    include /etc/nginx/fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME @@INSTALL_DIR@@/cgi-bin/$1;@@HTTP_AUTH_BLOCK@@@@LAN_ONLY_BLOCK@@
+}

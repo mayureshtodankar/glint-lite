@@ -1,0 +1,22 @@
+[2026-07-08 06:25:57] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-08 06:26:14] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-08 09:11:41] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-08 09:11:55] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-08 09:43:15] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-08 15:56:57] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-08 15:57:47] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-08 23:09:03] RUNTIME: service collection: zero services (init=unknown)
+[2026-07-08 23:10:43] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-08 23:14:10] RUNTIME: service collection: zero services (init=unknown)
+[2026-07-08 23:42:52] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-08 23:47:49] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+2026-07-08 23:47:51|INFO|runtime|test|cpu|proc|GLINT_CAP_PROC=1|SUCCESS|success|0
+[2026-07-13 03:33:01] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-14 22:48:39] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-14 22:49:16] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-14 22:49:54] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-14 22:50:45] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-14 23:02:09] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-15 04:10:17] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-24 02:49:47] RUNTIME: service cache refresh failed: svc_detected: Permission denied
+[2026-07-24 03:11:14] RUNTIME: service cache refresh failed: svc_detected: Permission denied

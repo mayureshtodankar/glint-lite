@@ -1,0 +1,39 @@
+  accounts-daemon.service     loaded active running Accounts Service
+  alsa-state.service          loaded active running Manage Sound Card State (re…
+  atd.service                 loaded active running Deferred execution scheduler
+  auditd.service              loaded active running Security Audit Logging Serv…
+  avahi-daemon.service        loaded active running Avahi mDNS/DNS-SD Stack
+  chronyd.service             loaded active running NTP client/server
+  colord.service              loaded active running Manage, Install and Generat…
+  crond.service               loaded active running Command Scheduler
+  cups.service                loaded active running CUPS Scheduler
+  dbus-broker.service         loaded active running D-Bus System Message Bus
+  flatpak-system-helper.service loaded active running flatpak system helper
+  fwupd.service               loaded active running Firmware update daemon
+  gdm.service                 loaded active running GNOME Display Manager
+  httpd.service               loaded active running The Apache HTTP Server
+  irqbalance.service          loaded active running irqbalance daemon
+  libstoragemgmt.service      loaded active running libstoragemgmt plug-in serv…
+  ModemManager.service        loaded active running Modem Manager
+  NetworkManager.service      loaded active running Network Manager
+  packagekit.service          loaded active running PackageKit Daemon
+  polkit.service              loaded active running Authorization Manager
+  rhsm.service                loaded active running RHSM dbus service
+  rhsmcertd.service           loaded active running Enable periodic update of e…
+  rsyslog.service             loaded active running System Logging Service
+  rtkit-daemon.service        loaded active running RealtimeKit Scheduling Poli…
+  sshd.service                loaded active running OpenSSH server daemon
+  sssd-kcm.service            loaded active running SSSD Kerberos Cache Manager
+  switcheroo-control.service  loaded active running Switcheroo Control Proxy se…
+  systemd-journald.service    loaded active running Journal Service
+  systemd-logind.service      loaded active running User Login Management
+  systemd-udevd.service       loaded active running Rule-based Manager for Devi…
+  systemd-userdbd.service     loaded active running User Database Manager
+  tuned-ppd.service           loaded active running PPD-to-TuneD API Translatio…
+  tuned.service               loaded active running Dynamic System Tuning Daemon
+  udisks2.service             loaded active running Disk Manager
+  upower.service              loaded active running Daemon for power management
+  user@1000.service           loaded active running User Manager for UID 1000
+  vgauthd.service             loaded active running VGAuth Service for open-vm-…
+  vmtoolsd.service            loaded active running Service for virtual machine…
+  wpa_supplicant.service      loaded active running WPA supplicant

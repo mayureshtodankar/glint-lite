@@ -1,0 +1,42 @@
+# Glint Lite - application routing for Lighttpd
+# Managed by install.sh from installer/templates/lighttpd/95-glint-lite.conf.in
+# Web user: @@WEB_USER@@
+#
+# Routing model: clean URL -> rewrite -> /cgi-bin/glint/*.sh -> mod_cgi
+# Do NOT alias /glint/ to the CGI directory (scripts would be served as static).
+#
+# Public URL:  http://SERVER/glint/
+# Static files: http://SERVER/glint/static/
+# Diagnostics:  http://SERVER/glint/diagnostics
+# About:        http://SERVER/glint/about
+#
+# CGI execution and /cgi-bin/ mapping live in 15-glint-cgi.conf or distribution
+# defaults. Required modules are enabled by install.sh.
+#
+# Auth note: lighttpd re-evaluates $HTTP["url"] after url.rewrite-once.
+# Protect /cgi-bin/glint (post-rewrite), not only /glint (pre-rewrite).
+
+# --- Static assets (only alias; never map /glint/ to cgi-bin) -----------------
+alias.url += (
+    "/glint/static/" => "@@INSTALL_DIR@@/static/"
+)
+
+# --- Clean URL rewrites -> standard CGI path ----------------------------------
+$HTTP["url"] =~ "^/glint" {
+    $HTTP["url"] !~ "^/glint/static" {
+        url.rewrite-once = (
+            "^/glint/?(\?|$)" => "/cgi-bin/glint/dashboard.sh${qsa}",
+            "^/glint/dashboard/?(\?|$)" => "/cgi-bin/glint/dashboard.sh${qsa}",
+            "^/glint/diagnostics/?(\?|$)" => "/cgi-bin/glint/diagnostics.sh${qsa}",
+            "^/glint/about/?(\?|$)" => "/cgi-bin/glint/about.sh${qsa}",
+@@GLINT_LIGHTTPD_API_REWRITE_RULES@@
+            "^/glint/(.+\\.sh)(\\?|$)" => "/cgi-bin/glint/$1${qsa}",
+        )
+    }
+}
+
+# --- Auth / LAN on post-rewrite CGI path --------------------------------------
+$HTTP["url"] =~ "^/cgi-bin/glint" {
+@@HTTP_AUTH_BLOCK@@
+@@LAN_ONLY_BLOCK@@
+}

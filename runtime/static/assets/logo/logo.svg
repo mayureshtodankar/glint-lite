@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Glint Lite">
+  <!--
+    Canonical Glint Lite logo entry point.
+    Visual master is logo-512.png (official artwork). Do not hand-edit rasters;
+    regenerate sizes with tools/generate-branding.sh.
+  -->
+  <image href="logo-512.png" width="512" height="512" preserveAspectRatio="xMidYMid meet"/>
+</svg>

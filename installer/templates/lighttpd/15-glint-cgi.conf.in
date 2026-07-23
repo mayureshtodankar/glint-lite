@@ -1,0 +1,9 @@
+# Glint Lite - CGI infrastructure for Lighttpd
+# Installed by install.sh when distribution defaults are incomplete.
+# Web user: @@WEB_USER@@
+#
+# Provides global cgi.assign and /cgi-bin/ filesystem mapping when missing.
+# Application routing lives in 95-glint-lite.conf (rewrites only).
+
+@@CGI_ASSIGN_BLOCK@@
+@@CGI_BIN_ALIAS_BLOCK@@

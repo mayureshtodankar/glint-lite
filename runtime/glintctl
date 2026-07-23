@@ -1,0 +1,2235 @@
+#!/bin/sh
+# glintctl - Glint Lite administration utility (POSIX sh)
+
+GLINT_ROOT=${GLINT_ROOT:-/opt/glint-lite}
+
+if [ ! -d "${GLINT_ROOT}/lib" ]; then
+    printf 'glintctl: Glint Lite not found at %s\n' "$GLINT_ROOT" >&2
+    printf 'Set GLINT_ROOT to the install directory.\n' >&2
+    exit 1
+fi
+
+# shellcheck disable=SC1091
+. "${GLINT_ROOT}/lib/common.sh"
+# shellcheck disable=SC1091
+. "${GLINT_ROOT}/lib/logs.sh"
+# shellcheck disable=SC1091
+. "${GLINT_ROOT}/lib/services.sh"
+# shellcheck disable=SC1091
+. "${GLINT_ROOT}/lib/system.sh"
+# shellcheck disable=SC1091
+. "${GLINT_ROOT}/lib/diagnostics/load.sh"
+if [ -f "${GLINT_ROOT}/lib/maintenance/load.sh" ]; then
+    # shellcheck disable=SC1091
+    . "${GLINT_ROOT}/lib/maintenance/load.sh"
+fi
+
+glint_init
+
+_ctl_user() {
+    id -un 2>/dev/null || printf 'unknown'
+}
+
+_ctl_log() {
+    _cat=$1
+    _msg=$2
+    _user=$(_ctl_user)
+    log_activity "$_cat" "${_msg} (user: ${_user})"
+}
+
+_ctl_ok() {
+    printf '  PASS  %s\n' "$1"
+}
+
+_ctl_warn() {
+    printf '  WARN  %s\n' "$1"
+}
+
+_ctl_fail() {
+    printf '  FAIL  %s\n' "$1"
+}
+
+_ctl_die() {
+    printf 'glintctl: %s\n' "$1" >&2
+    exit 1
+}
+
+_ctl_require_writable() {
+    if [ ! -w "${GLINT_DATA}" ] 2>/dev/null; then
+        _ctl_die "data directory is not writable: ${GLINT_DATA}"
+    fi
+    if [ ! -w "${GLINT_ROOT}/config" ] 2>/dev/null; then
+        _ctl_die "configuration directory is not writable"
+    fi
+}
+
+_clear_service_cache() {
+    cache_invalidate_group services 2>/dev/null || {
+        rm -f "${GLINT_CACHE}/svc_detected" \
+            "${GLINT_CACHE}/svc_status_data" \
+            "${GLINT_CACHE}/svc_detected.sig" \
+            "${GLINT_CACHE}/svc_status_data.sig" \
+            "${GLINT_CACHE}/systemd_show" \
+            "${GLINT_CACHE}/openrc_status" \
+            "${GLINT_CACHE}/activity_rows" 2>/dev/null || true
+    }
+    GLINT_SERVICE_DATA=""
+    GLINT_SVC_DETECTED=""
+    GLINT_SYSTEMD_INDEX=""
+    GLINT_ACTIVITY_ROWS=""
+}
+
+_clear_all_cache() {
+    if [ -d "${GLINT_CACHE}" ]; then
+        rm -f "${GLINT_CACHE}"/* 2>/dev/null || true
+    fi
+    _clear_service_cache
+    GLINT_CACHE_HITS=0
+    GLINT_CACHE_MISSES=0
+    GLINT_NET_READY=0
+    GLINT_CPU=""
+    GLINT_MEM=""
+    GLINT_STORAGE_FS=""
+    GLINT_SYSTEM=""
+}
+
+# Re-seed services/storage after cache clear so CGI under SELinux can serve
+# data without live systemctl discovery (httpd_sys_script_t is restricted).
+_seed_monitoring_cache() {
+    _web_user=""
+
+    if type selinux_glint_web_user >/dev/null 2>&1; then
+        _web_user=$(selinux_glint_web_user 2>/dev/null) || _web_user=""
+    fi
+    if [ -z "$_web_user" ]; then
+        for _web_user in apache wwwrun www-data nginx lighttpd httpd; do
+            id "$_web_user" >/dev/null 2>&1 && break
+            _web_user=""
+        done
+    fi
+
+    if [ -n "$_web_user" ] && { [ "$(id -u 2>/dev/null)" -eq 0 ] \
+        || command -v sudo >/dev/null 2>&1; }; then
+        sudo -u "$_web_user" env GLINT_ROOT="$GLINT_ROOT" sh -s <<'EOF'
+set -e
+GLINT_ROOT="${GLINT_ROOT:?}"
+export GLINT_ROOT
+# shellcheck disable=SC1091
+. "${GLINT_ROOT}/lib/common.sh"
+glint_init
+# shellcheck disable=SC1091
+. "${GLINT_ROOT}/lib/collectors/services/load.sh"
+collect_services 1
+# shellcheck disable=SC1091
+. "${GLINT_ROOT}/lib/collectors/network/load.sh" 2>/dev/null || true
+if type collect_network >/dev/null 2>&1; then
+    collect_network 1 || true
+fi
+# shellcheck disable=SC1091
+. "${GLINT_ROOT}/lib/collectors/storage/load.sh" 2>/dev/null || true
+if type collect_storage >/dev/null 2>&1; then
+    collect_storage || true
+fi
+EOF
+        return $?
+    fi
+
+    if [ -n "$_web_user" ]; then
+        printf '  WARN  Cannot re-seed as %s without root/sudo\n' "$_web_user" >&2
+        return 1
+    fi
+
+    # shellcheck disable=SC1091
+    . "${GLINT_ROOT}/lib/collectors/services/load.sh" 2>/dev/null || true
+    if type collect_services >/dev/null 2>&1; then
+        collect_services 1 2>/dev/null || return 1
+    fi
+    # shellcheck disable=SC1091
+    . "${GLINT_ROOT}/lib/collectors/network/load.sh" 2>/dev/null || true
+    if type collect_network >/dev/null 2>&1; then
+        collect_network 1 2>/dev/null || true
+    fi
+    # shellcheck disable=SC1091
+    . "${GLINT_ROOT}/lib/collectors/storage/load.sh" 2>/dev/null || true
+    if type collect_storage >/dev/null 2>&1; then
+        collect_storage 2>/dev/null || true
+    fi
+    return 0
+}
+
+# Clear activity cache helper
+_clear_activity_cache() {
+    rm -f "${GLINT_CACHE}/activity_rows" 2>/dev/null || true
+}
+
+_config_validate_syntax() {
+    [ -r "${GLINT_CONFIG}" ] || return 1
+    awk '
+        /^[[:space:]]*#/ { next }
+        /^[[:space:]]*$/ { next }
+        /^[A-Za-z0-9_]+=/ { next }
+        { exit 1 }
+    ' "${GLINT_CONFIG}"
+}
+
+_config_set_var() {
+    _key=$1
+    _val=$2
+    _tmp="${GLINT_CONFIG}.glintctl.$$"
+    _ctl_require_writable
+    if grep -q "^${_key}=" "${GLINT_CONFIG}" 2>/dev/null; then
+        sed "s/^${_key}=.*/${_key}=${_val}/" "${GLINT_CONFIG}" > "$_tmp"
+    else
+        cp "${GLINT_CONFIG}" "$_tmp"
+        printf '%s=%s\n' "$_key" "$_val" >> "$_tmp"
+    fi
+    mv "$_tmp" "${GLINT_CONFIG}"
+    load_config
+}
+
+_services_split() {
+    printf '%s' "$1" | tr ',' '\n' | sed '/^[[:space:]]*$/d'
+}
+
+_services_join() {
+    _out=""
+    while read -r _line; do
+        _line=$(_trim_service_name "$_line") || continue
+        [ -n "$_line" ] || continue
+        if [ -n "$_out" ]; then
+            _out="${_out},${_line}"
+        else
+            _out="$_line"
+        fi
+    done
+    printf '%s' "$_out"
+}
+
+_services_current_list() {
+    _services_runtime_list
+}
+
+_service_exists() {
+    _svc=$(_trim_service_name "$1") || return 1
+    _record=$(get_service_state "$_svc")
+    _exists=$(printf '%s' "$_record" | awk -F'|' '{ print $1 }')
+    [ "$_exists" = "1" ]
+}
+
+_create_htpasswd_entry() {
+    _file=$1
+    _user=$2
+    _pass=$3
+    if command -v htpasswd >/dev/null 2>&1; then
+        printf '%s\n' "$_pass" | htpasswd -ci "$_file" "$_user" >/dev/null 2>&1
+        return $?
+    fi
+    if command -v openssl >/dev/null 2>&1; then
+        _hash=$(openssl passwd -apr1 "$_pass" 2>/dev/null)
+        [ -n "$_hash" ] || return 1
+        printf '%s:%s\n' "$_user" "$_hash" > "$_file"
+        return 0
+    fi
+    return 1
+}
+
+_read_secret() {
+    _prompt=$1
+    _var=$2
+    _old_stty=""
+    printf '%s' "$_prompt"
+    if test -t 0; then
+        _old_stty=$(stty -g 2>/dev/null || printf '')
+        stty -echo 2>/dev/null || true
+        IFS= read -r _secret || _secret=""
+        [ -n "$_old_stty" ] && stty "$_old_stty" 2>/dev/null || true
+        printf '\n'
+    else
+        IFS= read -r _secret || _secret=""
+    fi
+    eval "$_var=\$_secret"
+}
+
+_ctl_print_field() {
+    _label=$1
+    _value=$2
+    printf '%-18s %s\n' "$_label" "$_value"
+}
+
+_ctl_section() {
+    printf '%s\n' "$1"
+    printf '%s\n' "$2"
+}
+
+_ctl_doctor_summary() {
+    _pass=$1
+    _warn=$2
+    _fail=$3
+    _elapsed=$4
+
+    printf '\nSummary\n'
+    printf '%s Passed\n' "$_pass"
+    printf '%s Warning\n' "$_warn"
+    printf '%s Failed\n' "$_fail"
+    if [ -n "$_elapsed" ]; then
+        printf 'Elapsed: %ss\n' "$_elapsed"
+    fi
+}
+
+_ctl_now() {
+    date +%s 2>/dev/null || printf '0'
+}
+
+_ctl_config_syntax_die() {
+    _hint=""
+    _ws=$(detect_web_server)
+
+    printf 'glintctl: configuration syntax validation failed.\n' >&2
+    printf 'Run: glintctl doctor\n' >&2
+    case "$_ws" in
+        lighttpd)
+            _hint="lighttpd -tt -f /etc/lighttpd/lighttpd.conf"
+            ;;
+        nginx)
+            _hint="nginx -t"
+            ;;
+        apache)
+            if command -v apache2ctl >/dev/null 2>&1; then
+                _hint="apache2ctl configtest"
+            else
+                _hint="apachectl configtest"
+            fi
+            ;;
+    esac
+    if [ -n "$_hint" ]; then
+        printf 'Or:  %s\n' "$_hint" >&2
+    fi
+    exit 1
+}
+
+_ctl_restart_service() {
+    service_restart "$1"
+}
+
+_ctl_http_status() {
+    _url=$1
+    _body="${TMPDIR:-/tmp}/glintctl-http.$$"
+
+    if command -v curl >/dev/null 2>&1; then
+        _code=$(curl -sS -L -o "$_body" -w '%{http_code}' --max-time 10 "$_url" 2>/dev/null) || {
+            rm -f "$_body"
+            return 1
+        }
+        rm -f "$_body"
+        printf '%s' "$_code"
+        return 0
+    fi
+    if command -v wget >/dev/null 2>&1; then
+        if wget -q -O "$_body" --timeout=10 "$_url" 2>/dev/null; then
+            rm -f "$_body"
+            printf '200'
+            return 0
+        fi
+        rm -f "$_body"
+        return 1
+    fi
+    return 2
+}
+
+_ctl_http_dashboard_ok() {
+    _code=""
+    _url="http://127.0.0.1/glint/"
+    _rc=0
+
+    _code=$(_ctl_http_status "$_url") || _rc=$?
+    if [ "$_rc" -eq 2 ]; then
+        return 2
+    fi
+    if [ "$_rc" -ne 0 ]; then
+        return 1
+    fi
+    if [ "${HTTP_AUTH:-0}" = "1" ]; then
+        [ "$_code" = "200" ] || [ "$_code" = "401" ]
+        return $?
+    fi
+    [ "$_code" = "200" ]
+}
+
+_ctl_http_static_ok() {
+    _code=""
+    _url="http://127.0.0.1/glint/static/style.css"
+    _rc=0
+
+    _code=$(_ctl_http_status "$_url") || _rc=$?
+    if [ "$_rc" -eq 2 ]; then
+        return 2
+    fi
+    if [ "$_rc" -ne 0 ]; then
+        return 1
+    fi
+    if [ "${HTTP_AUTH:-0}" = "1" ]; then
+        [ "$_code" = "200" ] || [ "$_code" = "401" ]
+        return $?
+    fi
+    [ "$_code" = "200" ]
+}
+
+_ctl_cgi_endpoint_ok() {
+    _cgi="/usr/lib/cgi-bin/glint"
+    [ -x "${GLINT_ROOT}/cgi-bin/dashboard.sh" ] \
+        && [ -L "$_cgi" ] \
+        && [ -x "${_cgi}/dashboard.sh" ]
+}
+
+_ctl_log_writable() {
+    _log="${GLINT_DATA}/glint.log"
+    _dir="${GLINT_DATA}"
+    [ -w "$_dir" ] || return 1
+    if [ -e "$_log" ]; then
+        [ -w "$_log" ]
+        return $?
+    fi
+    return 0
+}
+
+_ctl_web_server_display() {
+    _ws=$(detect_web_server)
+    case "$_ws" in
+        lighttpd) printf 'Lighttpd' ;;
+        nginx) printf 'Nginx' ;;
+        apache) printf 'Apache' ;;
+        *) printf 'Unknown' ;;
+    esac
+}
+
+_ctl_web_server_service() {
+    _ws=$(detect_web_server)
+    case "$_ws" in
+        lighttpd) printf 'lighttpd' ;;
+        nginx) printf 'nginx' ;;
+        apache)
+            if command -v apache2 >/dev/null 2>&1; then
+                printf 'apache2'
+            else
+                printf 'httpd'
+            fi
+            ;;
+        *) return 1 ;;
+    esac
+}
+
+_ctl_web_server_config_path() {
+    _ws=$(detect_web_server)
+    case "$_ws" in
+        lighttpd)
+            if [ -f /etc/lighttpd/conf-available/95-glint-lite.conf ]; then
+                printf '/etc/lighttpd/conf-available/95-glint-lite.conf'
+            elif [ -f /etc/lighttpd/conf-enabled/95-glint-lite.conf ]; then
+                printf '/etc/lighttpd/conf-enabled/95-glint-lite.conf'
+            else
+                printf 'not installed'
+            fi
+            ;;
+        nginx)
+            if [ -f /etc/nginx/snippets/glint-lite.conf ]; then
+                printf '/etc/nginx/snippets/glint-lite.conf'
+            elif [ -f /etc/nginx/conf.d/glint-lite.conf ]; then
+                printf '/etc/nginx/conf.d/glint-lite.conf'
+            else
+                printf 'not installed'
+            fi
+            ;;
+        apache)
+            if [ -f /etc/apache2/conf-available/glint-lite.conf ]; then
+                printf '/etc/apache2/conf-available/glint-lite.conf'
+            elif [ -f /etc/apache2/conf.d/glint-lite.conf ]; then
+                printf '/etc/apache2/conf.d/glint-lite.conf'
+            elif [ -f /etc/httpd/conf.d/glint-lite.conf ]; then
+                printf '/etc/httpd/conf.d/glint-lite.conf'
+            else
+                printf 'not installed'
+            fi
+            ;;
+        *)
+            printf 'unknown'
+            ;;
+    esac
+}
+
+_ctl_service_is_active() {
+    _svc=$1
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl is-active --quiet "$_svc" 2>/dev/null && return 0
+    fi
+    if command -v rc-service >/dev/null 2>&1; then
+        rc-service "$_svc" status >/dev/null 2>&1 && return 0
+    fi
+    if command -v service >/dev/null 2>&1; then
+        service "$_svc" status >/dev/null 2>&1 && return 0
+    fi
+    return 1
+}
+
+_ctl_reload_service() {
+    _svc=$1
+    if command -v systemctl >/dev/null 2>&1; then
+        if systemctl reload "$_svc" 2>/dev/null; then
+            return 0
+        fi
+        systemctl restart "$_svc" 2>/dev/null && return 0
+    fi
+    if command -v rc-service >/dev/null 2>&1; then
+        if rc-service "$_svc" reload 2>/dev/null; then
+            return 0
+        fi
+        rc-service "$_svc" restart 2>/dev/null && return 0
+    fi
+    if command -v service >/dev/null 2>&1; then
+        if service "$_svc" reload 2>/dev/null; then
+            return 0
+        fi
+        service "$_svc" restart 2>/dev/null && return 0
+    fi
+    return 1
+}
+
+_ctl_reload_webserver() {
+    _svc=""
+    _name=""
+
+    _svc=$(_ctl_web_server_service) || return 1
+    _name=$(_ctl_web_server_display)
+
+    if _ctl_service_is_active "$_svc"; then
+        _ctl_reload_service "$_svc"
+        return $?
+    fi
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl start "$_svc" 2>/dev/null && return 0
+    fi
+    if command -v rc-service >/dev/null 2>&1; then
+        rc-service "$_svc" start 2>/dev/null && return 0
+    fi
+    if command -v service >/dev/null 2>&1; then
+        service "$_svc" start 2>/dev/null && return 0
+    fi
+    return 1
+}
+
+_ctl_dashboard_url() {
+    _host=""
+    _ip=""
+
+    _host=$(get_hostname)
+    if command -v hostname >/dev/null 2>&1; then
+        _ip=$(hostname -I 2>/dev/null | awk '{ print $1 }')
+    fi
+    if [ -z "$_ip" ] && command -v ip >/dev/null 2>&1; then
+        _ip=$(ip -4 route get 1 2>/dev/null | awk '{
+            for (i = 1; i <= NF; i++) {
+                if ($i == "src") { print $(i + 1); exit }
+            }
+        }')
+    fi
+    if [ -n "$_ip" ] && [ "$_ip" != "127.0.0.1" ]; then
+        printf 'http://%s/glint/' "$_ip"
+    else
+        printf 'http://%s/glint/' "$_host"
+    fi
+}
+
+_ctl_is_running() {
+    _svc=""
+    _svc=$(_ctl_web_server_service) || return 1
+    _ctl_service_is_active "$_svc"
+}
+
+_ctl_enabled_label() {
+    if [ "${1:-0}" = "1" ]; then
+        printf 'Enabled'
+    else
+        printf 'Disabled'
+    fi
+}
+
+_ctl_yes_no() {
+    if [ "$1" -eq 0 ] 2>/dev/null; then
+        printf 'No'
+    else
+        printf 'Yes'
+    fi
+}
+
+_ctl_status_services_line() {
+    if [ "${AUTO_DETECT_SERVICES:-1}" = "1" ] && [ -z "${MONITOR_SERVICES:-}" ]; then
+        collect_services
+        _list=$(_services_current_list | tr '\n' ' ' | sed 's/[[:space:]]*$//')
+        if [ -n "$_list" ]; then
+            printf '%s' "$_list"
+        else
+            printf 'auto-detect'
+        fi
+        return
+    fi
+    if [ -n "${MONITOR_SERVICES:-}" ]; then
+        printf '%s' "$MONITOR_SERVICES" | tr ',' ' '
+        return
+    fi
+    printf 'none'
+}
+
+_ctl_web_check_cgi() {
+    _cgi="/usr/lib/cgi-bin/glint"
+    if [ -x "${GLINT_ROOT}/cgi-bin/dashboard.sh" ] \
+        && [ -L "$_cgi" ] \
+        && [ -x "${_cgi}/dashboard.sh" ]; then
+        printf 'OK'
+        return 0
+    fi
+    if [ -x "${GLINT_ROOT}/cgi-bin/dashboard.sh" ]; then
+        printf 'WARN'
+        return 0
+    fi
+    printf 'FAIL'
+}
+
+_ctl_web_check_rewrite() {
+    _cfg=""
+    _ws=$(detect_web_server)
+
+    _cfg=$(_ctl_web_server_config_path)
+    [ -f "$_cfg" ] || {
+        printf 'FAIL'
+        return 1
+    }
+    case "$_ws" in
+        lighttpd)
+            if grep -Fq '/cgi-bin/glint/' "$_cfg" 2>/dev/null; then
+                printf 'OK'
+                return 0
+            fi
+            ;;
+        nginx)
+            if grep -Fq 'cgi-bin/dashboard.sh' "$_cfg" 2>/dev/null; then
+                printf 'OK'
+                return 0
+            fi
+            ;;
+        apache)
+            if grep -Fq 'ScriptAlias /glint/' "$_cfg" 2>/dev/null \
+                || grep -Fq 'RewriteRule' "$_cfg" 2>/dev/null; then
+                printf 'OK'
+                return 0
+            fi
+            ;;
+    esac
+    printf 'FAIL'
+}
+
+_ctl_web_check_static() {
+    _cfg=""
+    _ws=$(detect_web_server)
+
+    _cfg=$(_ctl_web_server_config_path)
+    [ -f "$_cfg" ] || {
+        printf 'FAIL'
+        return 1
+    }
+    case "$_ws" in
+        lighttpd)
+            if grep -Fq '"/glint/static/"' "$_cfg" 2>/dev/null; then
+                printf 'OK'
+                return 0
+            fi
+            ;;
+        nginx|apache)
+            if grep -Fq '/glint/static' "$_cfg" 2>/dev/null \
+                || grep -Fq 'static/' "$_cfg" 2>/dev/null; then
+                printf 'OK'
+                return 0
+            fi
+            ;;
+    esac
+    if [ -d "${GLINT_ROOT}/static" ]; then
+        printf 'WARN'
+    else
+        printf 'FAIL'
+    fi
+}
+
+_cmd_status() {
+    _running=0
+    _auto="Disabled"
+    _svc=""
+
+    if _ctl_is_running; then
+        _running=1
+    fi
+    if [ "${AUTO_DETECT_SERVICES:-1}" = "1" ] && [ -z "${MONITOR_SERVICES:-}" ]; then
+        _auto="Enabled"
+    fi
+
+    printf '◆ Glint Lite %s\n' "${GLINT_VERSION:-unknown}"
+    _ctl_section "Status" "------"
+    _ctl_print_field "Running" "$(_ctl_yes_no "$_running")"
+    _ctl_print_field "Web Server" "$(_ctl_web_server_display)"
+    _ctl_print_field "Dashboard" "$(_ctl_dashboard_url)"
+    _ctl_section "Security" "--------"
+    _ctl_print_field "Authentication" "$(_ctl_enabled_label "${HTTP_AUTH:-0}")"
+    _ctl_print_field "LAN Only" "$(_ctl_enabled_label "${LAN_ONLY:-0}")"
+    _ctl_print_field "Power Actions" "$(_ctl_enabled_label "${POWER_ACTIONS:-0}")"
+    _ctl_section "Monitoring" "----------"
+    _ctl_print_field "Auto Detect" "$_auto"
+    _svc=$(_ctl_status_services_line)
+    _ctl_print_field "Services" "$_svc"
+    _ctl_section "Configuration" "-------------"
+    _ctl_print_field "Refresh" "${REFRESH_INTERVAL:-30}s"
+    _ctl_print_field "Cache TTL" "${CACHE_TTL:-5}s"
+    _ctl_section "Paths" "-----"
+    _ctl_print_field "Install" "$GLINT_ROOT"
+    _ctl_print_field "Config" "$GLINT_CONFIG"
+    _ctl_print_field "Logs" "${GLINT_DATA}/glint.log"
+}
+
+_cmd_info() {
+    _os=$(get_os_pretty_name)
+    _kern=$(get_kernel_version)
+    _arch=$(format_architecture "$(get_architecture)")
+
+    printf 'Glint Lite support summary\n\n'
+    _ctl_print_field "Version" "${GLINT_VERSION:-unknown}"
+    _ctl_print_field "Install path" "$GLINT_ROOT"
+    _ctl_print_field "Configuration" "$GLINT_CONFIG"
+    _ctl_print_field "Cache path" "$GLINT_CACHE"
+    _ctl_print_field "Log path" "${GLINT_DATA}/glint.log"
+    _ctl_print_field "OS" "$_os"
+    _ctl_print_field "Kernel" "$_kern"
+    _ctl_print_field "Architecture" "$_arch"
+    _ctl_print_field "Hostname" "$(get_hostname)"
+    _ctl_print_field "Web server" "$(_ctl_web_server_display)"
+    _ctl_print_field "Dashboard URL" "$(_ctl_dashboard_url)"
+    _ctl_print_field "Authentication" "$(_ctl_enabled_label "${HTTP_AUTH:-0}")"
+    _ctl_print_field "LAN mode" "$(_ctl_enabled_label "${LAN_ONLY:-0}")"
+    _ctl_print_field "Power actions" "$(_ctl_enabled_label "${POWER_ACTIONS:-0}")"
+    _ctl_print_field "Refresh interval" "${REFRESH_INTERVAL:-30}s"
+    _ctl_print_field "Cache TTL" "${CACHE_TTL:-5}s"
+}
+
+_cmd_reload() {
+    if [ ! -r "${GLINT_CONFIG}" ]; then
+        _ctl_die "configuration not readable: ${GLINT_CONFIG}"
+    fi
+    if ! _config_validate_syntax; then
+        _ctl_config_syntax_die
+    fi
+
+    load_config
+    _clear_all_cache
+
+    if ! _ctl_reload_webserver; then
+        _ctl_die "web server reload failed (try: sudo glintctl reload)"
+    fi
+
+    _ctl_log "ACTION" "Configuration reloaded"
+    printf 'Configuration reloaded.\n'
+    printf 'Cache cleared.\n'
+    if _seed_monitoring_cache; then
+        printf 'Monitoring cache re-seeded.\n'
+    else
+        printf 'Warning: monitoring cache re-seed incomplete; try: sudo glintctl cache clear\n'
+    fi
+    printf 'Web server: %s\n' "$(_ctl_web_server_display)"
+}
+
+_cmd_restart() {
+    _svc=""
+    _name=""
+
+    _svc=$(_ctl_web_server_service) || _ctl_die "no web server detected"
+    _name=$(_ctl_web_server_display)
+    printf 'Restarting %s...\n' "$_name"
+    if _ctl_restart_service "$_svc"; then
+        _ctl_ok "Restart successful"
+        _ctl_log "ACTION" "Web server restarted: ${_name}"
+        return 0
+    fi
+    _ctl_fail "Restart failed"
+    _ctl_die "web server restart failed (try: sudo glintctl restart)"
+}
+
+_cmd_logs() {
+    _lines=50
+    _follow=0
+    _log="${GLINT_DATA}/glint.log"
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            -f|--follow)
+                _follow=1
+                shift
+                ;;
+            -n)
+                shift
+                [ "$#" -gt 0 ] || _ctl_die "logs -n requires a line count"
+                _lines=$1
+                case "$_lines" in
+                    *[!0-9]*|'')
+                        _ctl_die "logs -n requires a positive integer"
+                        ;;
+                esac
+                shift
+                ;;
+            --tail)
+                shift
+                [ "$#" -gt 0 ] || _ctl_die "logs --tail requires a line count"
+                _lines=$1
+                case "$_lines" in
+                    *[!0-9]*|'')
+                        _ctl_die "logs --tail requires a positive integer"
+                        ;;
+                esac
+                shift
+                ;;
+            --tail=*)
+                _lines=${1#--tail=}
+                case "$_lines" in
+                    *[!0-9]*|'')
+                        _ctl_die "logs --tail requires a positive integer"
+                        ;;
+                esac
+                shift
+                ;;
+            *)
+                _ctl_die "unknown logs option: $1 (try: -n, --tail, -f)"
+                ;;
+        esac
+    done
+
+    [ -r "$_log" ] || _ctl_die "log file not readable: $_log"
+    if [ "$_follow" -eq 1 ]; then
+        command -v tail >/dev/null 2>&1 || _ctl_die "tail command not available"
+        exec tail -f "$_log"
+    fi
+    if [ "$_lines" -eq 0 ] 2>/dev/null; then
+        cat "$_log"
+        return 0
+    fi
+    if command -v tail >/dev/null 2>&1; then
+        tail -n "$_lines" "$_log"
+        return 0
+    fi
+    cat "$_log"
+}
+
+_cmd_cache_clear() {
+    _clear_all_cache
+    _ctl_log "ACTION" "Cache cleared"
+    printf 'Cache cleared.\n'
+    if _seed_monitoring_cache; then
+        printf 'Monitoring cache re-seeded.\n'
+        _ctl_log "ACTION" "Monitoring cache re-seeded"
+    else
+        printf 'Warning: monitoring cache re-seed incomplete; try: sudo glintctl cache clear\n'
+    fi
+}
+
+_cmd_cache_stats() {
+    _count=0
+    _writable="No"
+
+    if [ -d "${GLINT_CACHE}" ]; then
+        _count=$(_ui_count_cache)
+        [ -w "${GLINT_CACHE}" ] && _writable="Yes"
+    fi
+
+    _ctl_section "Cache" "-----"
+    _ctl_print_field "Directory" "$GLINT_CACHE"
+    _ctl_print_field "Entries" "$_count"
+    _ctl_print_field "TTL" "${CACHE_TTL:-5}s"
+    _ctl_print_field "Writable" "$_writable"
+    _ctl_print_field "Hit ratio" "$(cache_hit_ratio)%"
+}
+
+_cmd_cache() {
+    if [ "$#" -eq 0 ]; then
+        _cmd_cache_stats
+        return 0
+    fi
+    case "$1" in
+        clear)
+            _cmd_cache_clear
+            ;;
+        stats)
+            _cmd_cache_stats
+            ;;
+        *)
+            _ctl_die "unknown cache command: $1 (try: clear, stats)"
+            ;;
+    esac
+}
+
+_cmd_web() {
+    _cfg=""
+    _ws=""
+    _running=0
+
+    if _ctl_is_running; then
+        _running=1
+    fi
+    _ws=$(_ctl_web_server_display)
+    _cfg=$(_ctl_web_server_config_path)
+
+    _ctl_section "Web" "---"
+    _ctl_print_field "Web Server" "$_ws"
+    _ctl_print_field "Running" "$(_ctl_yes_no "$_running")"
+    _ctl_print_field "Dashboard URL" "$(_ctl_dashboard_url)"
+    _ctl_print_field "Configuration" "$_cfg"
+    _ctl_print_field "CGI" "$(_ctl_web_check_cgi)"
+    _ctl_print_field "Rewrite" "$(_ctl_web_check_rewrite)"
+    _ctl_print_field "Static" "$(_ctl_web_check_static)"
+    _ctl_print_field "Authentication" "$(_ctl_enabled_label "${HTTP_AUTH:-0}")"
+}
+
+_cmd_test() {
+    _pass=0
+    _warn=0
+    _fail=0
+    _start=0
+    _end=0
+    _elapsed=0
+    _svc_count=0
+    _code=""
+    _http_rc=0
+
+    _start=$(_ctl_now)
+
+    printf 'Glint Lite test\n'
+    printf 'Install: %s\n\n' "$GLINT_ROOT"
+
+    if [ -r "${GLINT_CONFIG}" ]; then
+        _ctl_ok "Configuration readable"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Configuration readable"
+        _fail=$((_fail + 1))
+    fi
+
+    if _config_validate_syntax; then
+        _ctl_ok "Configuration syntax"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Configuration syntax"
+        _fail=$((_fail + 1))
+    fi
+
+    if [ -x "${GLINT_ROOT}/cgi-bin/dashboard.sh" ]; then
+        _ctl_ok "Dashboard CGI executable"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Dashboard CGI executable"
+        _fail=$((_fail + 1))
+    fi
+
+    if _ctl_is_running; then
+        _ctl_ok "Web server running"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Web server running"
+        _fail=$((_fail + 1))
+    fi
+
+    if _ctl_http_dashboard_ok; then
+        _ctl_ok "Dashboard HTTP response"
+        _pass=$((_pass + 1))
+    else
+        _http_rc=$?
+        if [ "$_http_rc" -eq 2 ]; then
+            _ctl_warn "Dashboard HTTP response (curl/wget unavailable)"
+            _warn=$((_warn + 1))
+        else
+            _code=$(_ctl_http_status "http://127.0.0.1/glint/" 2>/dev/null) || _code=""
+            if [ -n "$_code" ]; then
+                _ctl_fail "Dashboard HTTP response (HTTP ${_code})"
+            else
+                _ctl_fail "Dashboard HTTP response"
+            fi
+            _fail=$((_fail + 1))
+        fi
+    fi
+
+    if _ctl_http_static_ok; then
+        _ctl_ok "Static assets"
+        _pass=$((_pass + 1))
+    else
+        _http_rc=$?
+        if [ "$_http_rc" -eq 2 ]; then
+            if [ -f "${GLINT_ROOT}/static/style.css" ]; then
+                _ctl_warn "Static assets (curl/wget unavailable)"
+                _warn=$((_warn + 1))
+            else
+                _ctl_fail "Static assets"
+                _fail=$((_fail + 1))
+            fi
+        else
+            _code=$(_ctl_http_status "http://127.0.0.1/glint/static/style.css" 2>/dev/null) || _code=""
+            if [ -n "$_code" ]; then
+                _ctl_fail "Static assets (HTTP ${_code})"
+            else
+                _ctl_fail "Static assets"
+            fi
+            _fail=$((_fail + 1))
+        fi
+    fi
+
+    if [ "$(_ctl_web_check_rewrite)" = "OK" ]; then
+        _ctl_ok "Rewrite rules"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Rewrite rules"
+        _fail=$((_fail + 1))
+    fi
+
+    if _ctl_cgi_endpoint_ok; then
+        _ctl_ok "CGI endpoint"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "CGI endpoint"
+        _fail=$((_fail + 1))
+    fi
+
+    if _ctl_log_writable; then
+        _ctl_ok "Activity log writable"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Activity log writable"
+        _fail=$((_fail + 1))
+    fi
+
+    if [ -d "${GLINT_CACHE}" ] && [ -w "${GLINT_CACHE}" ]; then
+        _ctl_ok "Cache writable"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Cache writable"
+        _fail=$((_fail + 1))
+    fi
+
+    collect_services
+    while read -r _svc; do
+        [ -n "$_svc" ] || continue
+        _svc_count=$((_svc_count + 1))
+    done <<EOF
+$(_services_current_list)
+EOF
+
+    if [ "$_svc_count" -gt 0 ] 2>/dev/null; then
+        _ctl_ok "Monitored services readable (${_svc_count})"
+        _pass=$((_pass + 1))
+    else
+        _ctl_warn "Monitored services readable (none configured)"
+        _warn=$((_warn + 1))
+    fi
+
+    _end=$(_ctl_now)
+    _elapsed=$((_end - _start))
+    _ctl_doctor_summary "$_pass" "$_warn" "$_fail" "$_elapsed"
+    if [ "$_fail" -gt 0 ] 2>/dev/null; then
+        return 1
+    fi
+    return 0
+}
+
+_cmd_version() {
+    printf '◆ Glint Lite %s\n' "${GLINT_VERSION:-unknown}"
+    printf 'Build: POSIX shell\n'
+    printf 'Install path: %s\n' "$GLINT_ROOT"
+    _ws=$(detect_web_server)
+    printf 'Web Server: %s\n' "${_ws:-unknown}"
+    printf 'Operating System: %s\n' "${OS_NAME:-Unknown}"
+    printf 'Architecture: %s\n' "$(uname -m 2>/dev/null || printf 'unknown')"
+}
+
+_cmd_doctor_lighttpd() {
+    _ltpd_95="/etc/lighttpd/conf-available/95-glint-lite.conf"
+    _ltpd_cgi="/usr/lib/cgi-bin/glint"
+
+    printf '\nCGI (Lighttpd)\n'
+
+    if _doctor_lt_mod_enabled cgi; then
+        _ctl_ok "mod_cgi"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "mod_cgi"
+        _fail=$((_fail + 1))
+    fi
+
+    if _doctor_lt_has_cgi_assign; then
+        _ctl_ok "cgi.assign"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "cgi.assign"
+        _fail=$((_fail + 1))
+    fi
+
+    if _doctor_lt_mod_enabled rewrite; then
+        _ctl_ok "rewrite"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "rewrite"
+        _fail=$((_fail + 1))
+    fi
+
+    if [ -x "${GLINT_ROOT}/cgi-bin/dashboard.sh" ]; then
+        _ctl_ok "dashboard.sh executable"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "dashboard.sh executable"
+        _fail=$((_fail + 1))
+    fi
+
+    if [ -L "$_ltpd_cgi" ] && [ -x "${_ltpd_cgi}/dashboard.sh" ]; then
+        _ctl_ok "CGI endpoint executable"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "CGI endpoint executable"
+        _fail=$((_fail + 1))
+    fi
+
+    if [ -f "$_ltpd_95" ] && grep -Fq '/cgi-bin/glint/' "$_ltpd_95" 2>/dev/null; then
+        _ctl_ok "Clean URLs"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Clean URLs"
+        _fail=$((_fail + 1))
+    fi
+
+    if [ -f "$_ltpd_95" ] && grep -Fq '"/glint/static/"' "$_ltpd_95" 2>/dev/null; then
+        _ctl_ok "Static alias"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Static alias"
+        _fail=$((_fail + 1))
+    fi
+
+    if [ -f "$_ltpd_95" ] \
+        && grep -E '"/glint/?"[[:space:]]*=>[[:space:]]*"[^"]*cgi-bin' "$_ltpd_95" 2>/dev/null \
+            | grep -vq '^[[:space:]]*#'; then
+        _ctl_fail "No CGI directory exposed"
+        _fail=$((_fail + 1))
+    else
+        _ctl_ok "No CGI directory exposed"
+        _pass=$((_pass + 1))
+    fi
+}
+
+_doctor_lt_mod_enabled() {
+    _mod=$1
+    _file=""
+    _base=""
+
+    for _file in /etc/lighttpd/conf-enabled/*; do
+        [ -f "$_file" ] || continue
+        _base=$(basename "$_file")
+        case "$_base" in
+            *"${_mod}"*) return 0 ;;
+        esac
+        grep -Fq "mod_${_mod}" "$_file" 2>/dev/null && return 0
+    done
+    return 1
+}
+
+_doctor_lt_has_cgi_assign() {
+    _file=""
+
+    for _file in /etc/lighttpd/conf-enabled/* /etc/lighttpd/conf-available/*; do
+        [ -f "$_file" ] || continue
+        case "$(basename "$_file")" in
+            95-glint-lite.conf) continue ;;
+        esac
+        grep -Fq 'cgi.assign' "$_file" 2>/dev/null && return 0
+    done
+    return 1
+}
+
+_cmd_doctor_platform() {
+    _pass=0
+    _warn=0
+    _fail=0
+
+    printf 'Glint Lite platform diagnostics\n'
+    printf 'Install root: %s\n\n' "$(glint_root)"
+
+    printf 'OS:              %s (%s)\n' "$(platform_os_pretty)" "$(platform_os_id)"
+    printf 'Init system:     %s\n' "$(init_detect)"
+    printf 'Package manager: %s\n' "$(platform_pkg_manager)"
+    printf 'Web server:      %s (service: %s)\n' "$(detect_web_server)" "$(webserver_service)"
+    printf 'Support level:   %s\n' "$(platform_support_level)"
+    printf 'Cache directory: %s\n' "${GLINT_CACHE}"
+    printf 'Service backend: %s\n' "$(init_detect)"
+    printf '\nCache registry:\n'
+    for _key in svc_detected svc_status_data systemd_show openrc_status; do
+        printf '  %s\n' "$(cache_registry_describe "$_key")"
+    done
+
+    printf '\nRuntime probes:\n'
+    if systemd_available; then
+        _ctl_ok "systemd backend available"
+        _pass=$((_pass + 1))
+    else
+        _ctl_warn "systemd backend unavailable"
+        _warn=$((_warn + 1))
+    fi
+    if openrc_available; then
+        _ctl_ok "OpenRC backend available"
+        _pass=$((_pass + 1))
+    fi
+    if [ -w "${GLINT_CACHE}" ] 2>/dev/null; then
+        _ctl_ok "Cache writable by current user"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Cache writable by current user"
+        _fail=$((_fail + 1))
+    fi
+
+    if services_doctor_report; then
+        _ctl_ok "Service pipeline counts match"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Service pipeline counts mismatch"
+        _fail=$((_fail + 1))
+    fi
+
+    _api="${GLINT_ROOT}/cgi-bin/api/services.sh"
+    if [ -x "$_api" ]; then
+        _ctl_ok "Services API script executable"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Services API script executable"
+        _fail=$((_fail + 1))
+    fi
+
+    printf '\n'
+    return "$_fail"
+}
+
+_ctl_selinux_present() {
+    command -v getenforce >/dev/null 2>&1
+}
+
+_ctl_selinux_mode() {
+    if _ctl_selinux_present; then
+        getenforce 2>/dev/null || printf 'Unknown'
+    else
+        printf 'Not Present'
+    fi
+}
+
+_ctl_selinux_policy_installed() {
+    if [ -f "${GLINT_ROOT}/lib/selinux.sh" ]; then
+        # shellcheck disable=SC1091
+        . "${GLINT_ROOT}/lib/selinux.sh"
+        selinux_glint_policy_installed
+        return $?
+    fi
+    return 1
+}
+
+_cmd_doctor_security() {
+    _mode=""
+    _status="Limited Monitoring"
+    _rc=0
+    _name=""
+    _label=""
+
+    glint_init
+
+    if [ -f "${GLINT_ROOT}/lib/selinux.sh" ]; then
+        # shellcheck disable=SC1091
+        . "${GLINT_ROOT}/lib/selinux.sh"
+    fi
+
+    printf 'Security\n'
+    if type runtime_security_init >/dev/null 2>&1; then
+        runtime_security_init
+        _name=$(runtime_security_field name)
+        _label=$(runtime_security_status)
+        _mode=$(runtime_security_field mode)
+        printf 'Framework:\n    %s\n' "$_name"
+        printf 'Status:\n    %s\n' "$_mode"
+        printf 'Label:\n    %s\n' "$_label"
+        printf 'Backend:\n    %s\n' "$(runtime_security_field backend)"
+        printf 'Runtime:\n    %s\n' "$(runtime_security_field runtime)"
+        _pol=$(runtime_security_field policy)
+        [ -n "$_pol" ] && printf 'Policy:\n    %s\n' "$_pol"
+        _ctx=$(runtime_security_field context)
+        [ -n "$_ctx" ] && printf 'Filesystem Contexts:\n    %s\n' "$_ctx"
+        _rec=$(runtime_security_field recommendation)
+        [ -n "$_rec" ] && printf 'Recommendation:\n    %s\n' "$_rec"
+    fi
+
+    case "$_name" in
+        SELinux)
+            if type selinux_glint_security_report >/dev/null 2>&1; then
+                printf '\n'
+                selinux_glint_security_report "$GLINT_ROOT"
+                _status=$(selinux_glint_status_label "$GLINT_ROOT" "$_mode")
+            else
+                _status="Limited Monitoring"
+            fi
+            case "$_mode" in
+                Enforcing)
+                    if [ "$_status" != "Enterprise Ready" ]; then
+                        _rc=1
+                    fi
+                    ;;
+            esac
+            if [ "$_status" != "Enterprise Ready" ]; then
+                printf 'Recommendation:\n'
+                if type selinux_glint_print_recommendations >/dev/null 2>&1; then
+                    selinux_glint_print_recommendations "$GLINT_ROOT" "$_mode"
+                else
+                    printf '    sudo sh extras/selinux/install.sh\n'
+                fi
+            fi
+            ;;
+        AppArmor|None|'')
+            printf 'Monitoring Status:\n    Full\n'
+            printf 'Status:\n    Ready\n'
+            ;;
+        *)
+            if [ "$(runtime_security_field status 2>/dev/null)" = "Unknown" ] \
+                || [ "$(runtime_security_field status 2>/dev/null)" = "Permission Denied" ]; then
+                _rc=1
+            fi
+            ;;
+    esac
+
+    return "$_rc"
+}
+
+_cmd_doctor_runtime() {
+    printf 'Glint Lite runtime diagnostics\n'
+    printf 'Install: %s\n\n' "$GLINT_ROOT"
+    diagnostics_render_doctor
+    printf '\nCache\n'
+    for _key in svc_detected svc_status_data systemd_show openrc_status; do
+        printf '  %s\n' "$(cache_registry_describe "$_key")"
+    done
+}
+
+_cmd_doctor_collector_summary() {
+    _pass=$1
+    _warn=$2
+    _fail=$3
+
+    diagnostics_probe_all
+
+    for _domain in CPU MEMORY STORAGE NETWORK SERVICES; do
+        _status=$(diagnostics_record_get "$_domain" STATUS)
+        _count=$(diagnostics_record_get "$_domain" RESULT_COUNT)
+        _reason=$(diagnostics_record_get "$_domain" REASON)
+
+        case "$_status" in
+            SUCCESS)
+                if [ "$_count" -gt 0 ] 2>/dev/null; then
+                    _ctl_ok "${_domain} collector (${_count} result(s))"
+                    _pass=$((_pass + 1))
+                else
+                    _ctl_warn "${_domain} collector (empty: ${_reason})"
+                    _warn=$((_warn + 1))
+                fi
+                ;;
+            PERMISSION_DENIED)
+                _ctl_warn "${_domain} collector (permission denied: ${_reason})"
+                _warn=$((_warn + 1))
+                ;;
+            UNAVAILABLE|UNSUPPORTED)
+                _ctl_warn "${_domain} collector (${_status}: ${_reason})"
+                _warn=$((_warn + 1))
+                ;;
+            *)
+                _ctl_warn "${_domain} collector (${_status:-unknown})"
+                _warn=$((_warn + 1))
+                ;;
+        esac
+    done
+
+    GLINT_DOCTOR_SUMMARY_PASS=$_pass
+    GLINT_DOCTOR_SUMMARY_WARN=$_warn
+    GLINT_DOCTOR_SUMMARY_FAIL=$_fail
+}
+
+_cmd_doctor() {
+    # Sectioned read-only report (maintenance framework).
+    # Never modifies the system.
+    if type glint_doctor_run >/dev/null 2>&1; then
+        glint_doctor_run
+        return $?
+    fi
+
+    # Fallback if maintenance module missing from older installs.
+    _pass=0
+    _warn=0
+    _fail=0
+    _start=$(_ctl_now)
+
+    printf 'Glint Lite doctor\n'
+    printf 'Install: %s\n\n' "$GLINT_ROOT"
+
+    if [ -r "${GLINT_CONFIG}" ]; then
+        _ctl_ok "Configuration readable"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Configuration readable"
+        _fail=$((_fail + 1))
+    fi
+
+    if [ -d "${GLINT_CACHE}" ] && [ -w "${GLINT_CACHE}" ]; then
+        _ctl_ok "Cache writable"
+        _pass=$((_pass + 1))
+    else
+        _ctl_fail "Cache writable"
+        _fail=$((_fail + 1))
+    fi
+
+    _cmd_doctor_collector_summary "$_pass" "$_warn" "$_fail"
+    _pass=${GLINT_DOCTOR_SUMMARY_PASS:-$_pass}
+    _warn=${GLINT_DOCTOR_SUMMARY_WARN:-$_warn}
+    _fail=${GLINT_DOCTOR_SUMMARY_FAIL:-$_fail}
+    _ctl_doctor_summary "$_pass" "$_warn" "$_fail" "$(($(_ctl_now) - _start))"
+    [ "$_fail" -eq 0 ]
+}
+
+_cmd_repair() {
+    _target=${1:-}
+
+    if [ -z "$_target" ] || [ "$_target" = "help" ] \
+        || [ "$_target" = "-h" ] || [ "$_target" = "--help" ]; then
+        if type glint_repair_help >/dev/null 2>&1; then
+            glint_repair_help
+        else
+            printf 'glintctl repair <permissions|cache|runtime|webserver|security|all>\n'
+        fi
+        return 0
+    fi
+
+    if ! type glint_repair_dispatch >/dev/null 2>&1; then
+        _ctl_die "repair framework unavailable (re-run install.sh to refresh runtime)"
+    fi
+
+    glint_repair_dispatch "$_target"
+}
+
+_cmd_config() {
+    printf 'Configuration (%s)\n\n' "$GLINT_CONFIG"
+    _ctl_section "Display" "-------"
+    printf 'Refresh interval:   %ss\n' "${REFRESH_INTERVAL:-30}"
+    printf 'Theme:              Browser preference (client-side)\n'
+    _ctl_section "Security" "--------"
+    if [ "${HTTP_AUTH:-0}" = "1" ]; then
+        printf 'Authentication:     Enabled\n'
+    else
+        printf 'Authentication:     Disabled\n'
+    fi
+    if [ "${LAN_ONLY:-0}" = "1" ]; then
+        printf 'LAN only:           Enabled\n'
+    else
+        printf 'LAN only:           Disabled\n'
+    fi
+    _ctl_section "Monitoring" "----------"
+    if [ "${AUTO_DETECT_SERVICES:-1}" = "1" ] && [ -z "${MONITOR_SERVICES:-}" ]; then
+        printf 'Auto detect services: Enabled\n'
+    else
+        printf 'Auto detect services: Disabled\n'
+    fi
+    if [ -n "${MONITOR_SERVICES:-}" ]; then
+        printf 'Monitored services: %s\n' "$MONITOR_SERVICES"
+    fi
+    _ctl_section "Power" "-----"
+    if [ "${POWER_ACTIONS:-0}" = "1" ]; then
+        printf 'Power actions:      Enabled\n'
+    else
+        printf 'Power actions:      Disabled\n'
+    fi
+}
+
+_cmd_services_list() {
+    _found=0
+    collect_services
+    while read -r _svc; do
+        [ -n "$_svc" ] || continue
+        _found=1
+        _state=$(get_service_status "$_svc")
+        _text=$(_service_state_text "$_state")
+        printf '%s (%s)\n' "$_svc" "$_text"
+    done <<EOF
+$(_services_runtime_list)
+EOF
+    if [ "$_found" -eq 0 ]; then
+        printf 'No monitored services configured.\n'
+    fi
+}
+
+_cmd_services_add() {
+    _svc=""
+    _added=""
+    _list=""
+    _joined=""
+
+    [ "$#" -gt 0 ] || _ctl_die "service name required"
+
+    for _arg in "$@"; do
+        _svc=$(_trim_service_name "$_arg") || _ctl_die "invalid service name: $_arg"
+        _service_exists "$_svc" || _ctl_die "service not found: $_svc"
+    done
+
+    if [ -n "${MONITOR_SERVICES:-}" ]; then
+        _list="$MONITOR_SERVICES"
+    fi
+
+    for _arg in "$@"; do
+        _svc=$(_trim_service_name "$_arg")
+        if printf '%s' "$_list" | tr ',' '\n' | grep -qx "$_svc" 2>/dev/null; then
+            continue
+        fi
+        if [ -n "$_list" ]; then
+            _list="${_list},${_svc}"
+        else
+            _list="$_svc"
+        fi
+        _added="${_added}${_svc}
+"
+    done
+
+    if [ -z "$_added" ]; then
+        printf 'No new services added.\n'
+        return 0
+    fi
+
+    _config_set_var "AUTO_DETECT_SERVICES" "0"
+    _config_set_var "MONITOR_SERVICES" "$_list"
+    _clear_service_cache
+    _joined=$(printf '%s' "$_added" | sed '/^[[:space:]]*$/d' | tr '\n' ',' | sed 's/,$//')
+    _ctl_log "CONFIG" "Services added: ${_joined}"
+    printf 'Added services:\n'
+    printf '%s' "$_added" | sed '/^[[:space:]]*$/d' | while read -r _svc; do
+        printf '  %s\n' "$_svc"
+    done
+}
+
+_cmd_services_remove() {
+    _svc=""
+    _removed=""
+    _new=""
+    _found=0
+    _item=""
+    _drop=0
+
+    [ "$#" -gt 0 ] || _ctl_die "service name required"
+    [ -n "${MONITOR_SERVICES:-}" ] || _ctl_die "no custom service list configured"
+
+    for _arg in "$@"; do
+        _svc=$(_trim_service_name "$_arg") || _ctl_die "invalid service name: $_arg"
+        if printf '%s' "$MONITOR_SERVICES" | tr ',' '\n' | grep -qx "$_svc" 2>/dev/null; then
+            _removed="${_removed}${_svc}
+"
+            _found=1
+        fi
+    done
+
+    if [ "$_found" -eq 0 ]; then
+        printf 'No services removed.\n'
+        return 0
+    fi
+
+    _new=""
+    while read -r _item; do
+        [ -n "$_item" ] || continue
+        _drop=0
+        for _arg in "$@"; do
+            _svc=$(_trim_service_name "$_arg") || continue
+            if [ "$_item" = "$_svc" ]; then
+                _drop=1
+                break
+            fi
+        done
+        [ "$_drop" -eq 1 ] && continue
+        if [ -n "$_new" ]; then
+            _new="${_new},${_item}"
+        else
+            _new="$_item"
+        fi
+    done <<EOF
+$(_services_split "$MONITOR_SERVICES")
+EOF
+
+    if [ -n "$_new" ]; then
+        _config_set_var "MONITOR_SERVICES" "$_new"
+    else
+        _config_set_var "MONITOR_SERVICES" ""
+        _config_set_var "AUTO_DETECT_SERVICES" "1"
+    fi
+    _clear_service_cache
+    _joined=$(printf '%s' "$_removed" | sed '/^[[:space:]]*$/d' | tr '\n' ',' | sed 's/,$//')
+    _ctl_log "CONFIG" "Services removed: ${_joined}"
+    printf 'Removed services:\n'
+    printf '%s' "$_removed" | sed '/^[[:space:]]*$/d' | while read -r _svc; do
+        printf '  %s\n' "$_svc"
+    done
+}
+
+_cmd_services_clear() {
+    _config_set_var "MONITOR_SERVICES" ""
+    _config_set_var "AUTO_DETECT_SERVICES" "1"
+    _clear_service_cache
+    _ctl_log "CONFIG" "Monitored services cleared (auto-detect enabled)"
+    printf 'Monitoring list cleared. Auto-detect enabled.\n'
+}
+
+_cmd_services_set() {
+    _svc=""
+    _list=""
+
+    [ "$#" -gt 0 ] || _ctl_die "service name required"
+
+    for _arg in "$@"; do
+        _svc=$(_trim_service_name "$_arg") || _ctl_die "invalid service name: $_arg"
+        _service_exists "$_svc" || _ctl_die "service not found: $_svc"
+    done
+
+    _list=$(printf '%s\n' "$@" | _services_join)
+    [ -n "$_list" ] || _ctl_die "service name required"
+
+    _config_set_var "AUTO_DETECT_SERVICES" "0"
+    _config_set_var "MONITOR_SERVICES" "$_list"
+    _clear_service_cache
+    _ctl_log "CONFIG" "Monitored services set: ${_list}"
+    printf 'Monitoring list updated:\n'
+    _services_split "$_list" | while read -r _svc; do
+        [ -n "$_svc" ] || continue
+        printf '  %s\n' "$_svc"
+    done
+}
+
+_cmd_services_detect() {
+    collect_services
+    _detected=$(_detect_services)
+    if [ -z "$_detected" ]; then
+        printf 'No services detected.\n'
+        return 0
+    fi
+
+    printf 'Detected services:\n'
+    printf '%s\n' "$_detected" | tr ' ' '\n' | while read -r _svc; do
+        [ -n "$_svc" ] && printf '  %s\n' "$_svc"
+    done
+
+    if ! test -t 0; then
+        _ctl_die "services detect requires an interactive terminal"
+    fi
+    printf 'Apply this list to MONITOR_SERVICES? [y/N] '
+    IFS= read -r _confirm || _confirm=""
+    case "$_confirm" in
+        y|Y|yes|Yes) ;;
+        *) printf 'Cancelled.\n'; return 0 ;;
+    esac
+
+    _joined=$(printf '%s' "$_detected" | tr ' ' '\n' | _services_join)
+    _config_set_var "AUTO_DETECT_SERVICES" "0"
+    _config_set_var "MONITOR_SERVICES" "$_joined"
+    _clear_service_cache
+    _ctl_log "CONFIG" "Services auto-detected (${_joined})"
+    printf 'Monitoring list updated.\n'
+}
+
+_cmd_passwd() {
+    [ "${HTTP_AUTH:-0}" = "1" ] || _ctl_die "HTTP authentication is disabled"
+    _file="${GLINT_ROOT}/config/htpasswd"
+    _default_user=$(_ctl_user)
+    [ -n "$_default_user" ] || _default_user="admin"
+
+    if ! test -t 0; then
+        _ctl_die "passwd requires an interactive terminal"
+    fi
+
+    printf 'Username [%s]: ' "$_default_user"
+    IFS= read -r _user || _user=""
+    [ -n "$_user" ] || _user="$_default_user"
+
+    _read_secret "Password: " _pass
+    [ -n "$_pass" ] || _ctl_die "password cannot be empty"
+    _read_secret "Confirm password: " _confirm
+    [ "$_pass" = "$_confirm" ] || _ctl_die "passwords do not match"
+
+    if ! _create_htpasswd_entry "$_file" "$_user" "$_pass"; then
+        _ctl_die "unable to update htpasswd (install htpasswd or openssl)"
+    fi
+    chmod 640 "$_file" 2>/dev/null || true
+    _ctl_log "AUTH" "Password changed for user $_user"
+    printf 'Authentication credentials updated for %s.\n' "$_user"
+}
+
+_cmd_backup() {
+    _ts=$(date '+%Y%m%d-%H%M%S' 2>/dev/null || printf '00000000-000000')
+    _hn=$(hostname 2>/dev/null | sed 's/[^A-Za-z0-9._-]/_/g' | head -n1)
+    [ -n "$_hn" ] || _hn="unknown"
+    _out="glint-backup-${_hn}-${_ts}.tar.gz"
+    _tmp=$(mktemp -d "${TMPDIR:-/tmp}/glint-backup.XXXXXX") || _ctl_die "cannot create temp directory"
+
+    mkdir -p "$_tmp/config" "$_tmp/data"
+    cp "${GLINT_CONFIG}" "$_tmp/config/" 2>/dev/null || _ctl_die "configuration not readable"
+    if [ -r "${GLINT_DATA}/glint.log" ]; then
+        cp "${GLINT_DATA}/glint.log" "$_tmp/data/"
+    fi
+    if [ -r "${GLINT_ROOT}/config/htpasswd" ]; then
+        cp "${GLINT_ROOT}/config/htpasswd" "$_tmp/config/"
+    fi
+
+    if ! tar -czf "$_out" -C "$_tmp" config data 2>/dev/null; then
+        rm -rf "$_tmp"
+        _ctl_die "backup archive creation failed"
+    fi
+    rm -rf "$_tmp"
+    _ctl_log "ACTION" "Backup created: $_out"
+    printf 'Backup written to %s\n' "$_out"
+}
+
+_cmd_restore() {
+    _archive=$1
+    [ -n "$_archive" ] || _ctl_die "usage: glintctl restore <archive.tar.gz>"
+    [ -r "$_archive" ] || _ctl_die "backup not readable: $_archive"
+
+    if ! tar -tzf "$_archive" config/glint-lite.conf >/dev/null 2>&1; then
+        _ctl_die "invalid backup archive (missing config/glint-lite.conf)"
+    fi
+
+    if ! test -t 0; then
+        _ctl_die "restore requires an interactive terminal"
+    fi
+    printf 'Archive:      %s\n' "$_archive"
+    printf 'Install path: %s\n' "$GLINT_ROOT"
+    printf 'Restore will replace configuration and activity log. Continue? [y/N] '
+    IFS= read -r _confirm || _confirm=""
+    case "$_confirm" in
+        y|Y|yes|Yes) ;;
+        *) printf 'Cancelled.\n'; return 0 ;;
+    esac
+
+    _tmp=$(mktemp -d "${TMPDIR:-/tmp}/glint-restore.XXXXXX") || _ctl_die "cannot create temp directory"
+    if ! tar -xzf "$_archive" -C "$_tmp" 2>/dev/null; then
+        rm -rf "$_tmp"
+        _ctl_die "unable to extract backup"
+    fi
+
+    if [ -r "$_tmp/config/glint-lite.conf" ]; then
+        cp "$_tmp/config/glint-lite.conf" "${GLINT_CONFIG}"
+    fi
+    if [ -r "$_tmp/data/glint.log" ]; then
+        cp "$_tmp/data/glint.log" "${GLINT_DATA}/glint.log"
+    fi
+    if [ -r "$_tmp/config/htpasswd" ]; then
+        cp "$_tmp/config/htpasswd" "${GLINT_ROOT}/config/htpasswd"
+        chmod 640 "${GLINT_ROOT}/config/htpasswd" 2>/dev/null || true
+    fi
+
+    rm -rf "$_tmp"
+    load_config
+    _clear_service_cache
+    _clear_activity_cache
+    _ctl_log "ACTION" "Backup restored from $_archive"
+    printf 'Restore completed.\n'
+}
+
+_cmd_reset() {
+    if ! test -t 0; then
+        _ctl_die "reset requires an interactive terminal"
+    fi
+    printf 'Reset configuration to defaults? Logs and cache are preserved. [y/N] '
+    IFS= read -r _confirm || _confirm=""
+    case "$_confirm" in
+        y|Y|yes|Yes) ;;
+        *) printf 'Cancelled.\n'; return 0 ;;
+    esac
+
+    _tmp="${GLINT_CONFIG}.glintctl.$$"
+    cat > "$_tmp" <<'EOF'
+# Glint Lite configuration
+
+REFRESH_INTERVAL=30
+CACHE_TTL=5
+STATIC_URL=/glint/static
+POWER_ACTIONS=0
+HTTP_AUTH=0
+LAN_ONLY=0
+MONITOR_SERVICES=
+CRITICAL_SERVICES=
+AUTO_DETECT_SERVICES=1
+CPU_WARN=80
+CPU_CRIT=95
+MEM_WARN=85
+MEM_CRIT=95
+DISK_WARN=85
+DISK_CRIT=95
+TEMP_WARN=70
+TEMP_CRIT=80
+EOF
+    _ctl_require_writable
+    mv "$_tmp" "${GLINT_CONFIG}"
+    load_config
+    _clear_service_cache
+    _ctl_log "CONFIG" "Configuration reset to defaults"
+    printf 'Configuration reset to defaults.\n'
+}
+
+_ctl_actor() {
+    if [ -n "${GLINT_POWER_USER:-}" ]; then
+        printf '%s' "$GLINT_POWER_USER"
+        return
+    fi
+    _ctl_user
+}
+
+_power_reason_or_default() {
+    if [ -n "$1" ]; then
+        printf '%s' "$1"
+    else
+        printf 'No reason supplied'
+    fi
+}
+
+_power_require_enabled() {
+    if [ "${POWER_ACTIONS:-0}" != "1" ]; then
+        printf 'Power actions are disabled.\n' >&2
+        exit 1
+    fi
+}
+
+_power_require_root() {
+    if [ "$(id -u 2>/dev/null)" != "0" ]; then
+        _ctl_die "this command requires root privileges (try: sudo glintctl $1)"
+    fi
+}
+
+_broadcast_power_message() {
+    _kind=$1
+    _reason=$2
+    _user=$3
+    _ts=$(date '+%Y-%m-%d %H:%M' 2>/dev/null || printf 'unknown')
+
+    if [ "$_kind" = "reboot" ]; then
+        _headline="System reboot scheduled immediately."
+    else
+        _headline="System shutdown requested."
+    fi
+
+    _msg="**************************************************
+Glint Lite
+
+${_headline}
+
+Reason:
+${_reason}
+
+Requested by:
+${_user}
+
+Time:
+${_ts}
+
+**************************************************"
+
+    if command -v wall >/dev/null 2>&1; then
+        printf '%s\n' "$_msg" | wall 2>/dev/null && return 0
+    fi
+    if command -v write >/dev/null 2>&1 && command -v who >/dev/null 2>&1; then
+        who 2>/dev/null | awk '{ print $1 }' | sort -u | while read -r _wuser; do
+            [ -n "$_wuser" ] || continue
+            printf '%s\n' "$_msg" | write "$_wuser" 2>/dev/null || true
+        done
+    fi
+    if command -v logger >/dev/null 2>&1; then
+        logger -t glintctl "$_headline ($_reason)" 2>/dev/null || true
+    fi
+    return 0
+}
+
+_log_power_action() {
+    _kind=$1
+    _reason=$2
+    _user=$3
+
+    if [ "$_kind" = "reboot" ]; then
+        _msg="System reboot requested | Reason: ${_reason} | Requested by: ${_user}"
+        _syslog="System reboot requested by ${_user} (${_reason})"
+    else
+        _msg="System shutdown requested | Reason: ${_reason} | Requested by: ${_user}"
+        _syslog="System shutdown requested by ${_user} (${_reason})"
+    fi
+
+    log_activity "POWER" "$_msg"
+    if command -v logger >/dev/null 2>&1; then
+        logger -t glintctl "$_syslog" 2>/dev/null || true
+    fi
+    _clear_activity_cache
+}
+
+_cmd_reboot() {
+    _reason=$(_power_reason_or_default "$1")
+    _power_require_enabled
+    _power_require_root reboot
+
+    _user=$(_ctl_actor)
+    _broadcast_power_message "reboot" "$_reason" "$_user"
+    _log_power_action "reboot" "$_reason" "$_user"
+
+    sync 2>/dev/null || true
+
+    if systemctl reboot 2>/dev/null; then
+        return 0
+    fi
+    if reboot 2>/dev/null; then
+        return 0
+    fi
+    _ctl_die "reboot command failed"
+}
+
+_cmd_shutdown() {
+    _reason=$(_power_reason_or_default "$1")
+    _power_require_enabled
+    _power_require_root shutdown
+
+    _user=$(_ctl_actor)
+    _broadcast_power_message "shutdown" "$_reason" "$_user"
+    _log_power_action "shutdown" "$_reason" "$_user"
+
+    sync 2>/dev/null || true
+
+    if systemctl poweroff 2>/dev/null; then
+        return 0
+    fi
+    if shutdown -h now 2>/dev/null; then
+        return 0
+    fi
+    _ctl_die "shutdown command failed"
+}
+
+_cmd_power() {
+    if [ "$#" -gt 0 ]; then
+        _sub=$1
+        shift
+    else
+        _sub=""
+    fi
+
+    case "$_sub" in
+        enable)
+            _ctl_require_writable
+            _config_set_var "POWER_ACTIONS" "1"
+            _clear_activity_cache
+            _ctl_log "CONFIG" "Power actions enabled"
+            printf 'Power actions enabled.\n'
+            ;;
+        disable)
+            _ctl_require_writable
+            _config_set_var "POWER_ACTIONS" "0"
+            _clear_activity_cache
+            _ctl_log "CONFIG" "Power actions disabled"
+            printf 'Power actions disabled.\n'
+            ;;
+        "")
+            printf 'Power Actions\n\n'
+            if [ "${POWER_ACTIONS:-0}" = "1" ]; then
+                printf 'Enabled\n'
+            else
+                printf 'Disabled\n'
+            fi
+            ;;
+        *)
+            _ctl_die "unknown power command: $_sub"
+            ;;
+    esac
+}
+
+_ctl_load_platform() {
+    _plat="${GLINT_ROOT}/lib/platform.sh"
+    if [ ! -r "$_plat" ]; then
+        _ctl_die "platform library missing: ${_plat} (re-run install.sh)"
+    fi
+    # shellcheck disable=SC1091
+    . "$_plat"
+    platform_init "${GLINT_VERSION:-unknown}" "$GLINT_ROOT"
+    platform_detect_all
+}
+
+_cmd_compatibility() {
+    _ctl_load_platform
+    printf '\n'
+    platform_print_compatibility_summary
+    printf '\n'
+}
+
+_cmd_report() {
+    _bundle=""
+    _ctl_load_platform
+    INST_STAGE="glintctl report"
+    platform_print_privacy_notice
+    _bundle=$(platform_generate_support_bundle) || _ctl_die "unable to create support bundle"
+    platform_show_github_issue_helper "$_bundle"
+    printf '\nSupport bundle: %s\n' "$_bundle"
+}
+
+_cmd_help() {
+    cat <<EOF
+glintctl - Glint Lite administration utility
+
+Usage: glintctl <command> [options]
+
+Information
+-----------
+  status                  Overall status and configuration summary
+  info                    Support summary for troubleshooting
+  version                 Version and install path
+  doctor [--platform|--security|--runtime]
+                          Read-only installation and runtime diagnostics
+  doctor --collector <name>
+                          Single collector deep-dive
+  compatibility           Read-only compatibility summary
+  report                  Generate local support bundle (no network)
+  test                    End-to-end runtime verification (localhost)
+  web                     Web server integration status
+  help                    Show this help
+
+Maintenance
+-----------
+  repair permissions      Fix ownership, modes, executable bits
+  repair cache            Recreate/clear stale cache and rebuild
+  repair runtime          Recreate missing runtime directories
+  repair webserver        Verify CGI symlink, configtest, reload
+  repair security         Restore SELinux contexts (never disable)
+  repair all              Run all safe repairs, then verify
+
+Configuration
+-------------
+  config                  Show current configuration (read-only)
+  reload                  Reload config, clear cache, reload web server
+  restart                 Restart detected web server
+  passwd                  Update HTTP authentication credentials
+  reset                   Restore default configuration
+
+Monitoring
+----------
+  services                List monitored services
+  services detect         Auto-detect and apply service list
+  services add <service...>
+                          Add one or more services to monitoring
+  services remove <service...>
+                          Remove one or more services from monitoring
+  services set <service...>
+                          Replace the entire monitoring list
+  services clear          Clear list and enable auto-detect
+
+Power
+-----
+  power                   Show power actions status
+  power enable            Enable CLI power actions
+  power disable           Disable power actions
+  reboot [reason]         Reboot the system
+  shutdown [reason]       Shut down the system
+
+Backup
+------
+  backup                  Create configuration backup archive
+  restore <archive>       Restore from backup archive
+
+Utilities
+---------
+  logs [-n N] [-f]        View activity log (default: last 50 lines)
+  logs --tail N           Alias for logs -n N
+  cache [clear|stats]     Manage runtime cache
+
+Examples:
+  glintctl status
+  glintctl info
+  glintctl test
+  glintctl doctor
+  glintctl doctor --security
+  glintctl repair permissions
+  glintctl repair all
+  glintctl compatibility
+  glintctl report
+  glintctl reload
+  glintctl restart
+  glintctl web
+  glintctl logs
+  glintctl logs -n 100
+  glintctl logs --tail 200
+  glintctl logs -f
+  glintctl cache stats
+  glintctl cache clear
+  glintctl services add nginx ssh docker
+  glintctl services remove nginx ssh
+  glintctl services set nginx ssh docker
+  glintctl services clear
+  glintctl backup
+  glintctl restore glint-backup-host-20260101-120000.tar.gz
+  glintctl power enable
+  glintctl reboot "Kernel update"
+
+Environment:
+  GLINT_ROOT              Install path (default: /opt/glint-lite)
+EOF
+}
+
+_ctl_unknown() {
+    printf 'glintctl: unknown command: %s\n\n' "$1" >&2
+    printf 'Try:\n    glintctl help\n' >&2
+    exit 1
+}
+
+_main() {
+    if [ "$#" -eq 0 ]; then
+        _cmd_help
+        exit 0
+    fi
+
+    _cmd=$1
+    shift
+
+    case "$_cmd" in
+        status)
+            _cmd_status
+            ;;
+        info)
+            _cmd_info
+            ;;
+        reload)
+            _cmd_reload
+            ;;
+        restart)
+            _cmd_restart
+            ;;
+        logs)
+            _cmd_logs "$@"
+            ;;
+        cache)
+            _cmd_cache "$@"
+            ;;
+        web)
+            _cmd_web
+            ;;
+        test)
+            _cmd_test
+            exit $?
+            ;;
+        version)
+            _cmd_version
+            ;;
+        doctor)
+            if [ "${1:-}" = "--platform" ] || [ "${1:-}" = "platform" ]; then
+                _cmd_doctor_platform
+                exit $?
+            fi
+            if [ "${1:-}" = "--security" ] || [ "${1:-}" = "security" ]; then
+                _cmd_doctor_security
+                exit $?
+            fi
+            if [ "${1:-}" = "--runtime" ] || [ "${1:-}" = "runtime" ]; then
+                _cmd_doctor_runtime
+                exit $?
+            fi
+            if [ "${1:-}" = "--collector" ]; then
+                shift
+                _coll=${1:-}
+                if [ -z "$_coll" ]; then
+                    _ctl_die "doctor --collector requires a name (cpu, memory, storage, network, services)"
+                fi
+                printf 'Glint Lite collector diagnostics\n'
+                printf 'Install: %s\n\n' "$GLINT_ROOT"
+                if diagnostics_render_collector_only "$_coll"; then
+                    exit 0
+                fi
+                _ctl_die "unknown collector: $_coll"
+            fi
+            _cmd_doctor
+            exit $?
+            ;;
+        repair)
+            _cmd_repair "$@"
+            exit $?
+            ;;
+        compatibility|compat)
+            _cmd_compatibility
+            ;;
+        report)
+            _cmd_report
+            ;;
+        config)
+            _cmd_config
+            ;;
+        services)
+            if [ "$#" -gt 0 ]; then
+                _sub=$1
+                shift
+            else
+                _sub=""
+            fi
+            case "$_sub" in
+                add)
+                    _cmd_services_add "$@"
+                    ;;
+                remove)
+                    _cmd_services_remove "$@"
+                    ;;
+                set)
+                    _cmd_services_set "$@"
+                    ;;
+                clear)
+                    _cmd_services_clear
+                    ;;
+                detect)
+                    _cmd_services_detect
+                    ;;
+                "")
+                    _cmd_services_list
+                    ;;
+                *)
+                    _ctl_die "unknown services command: $_sub"
+                    ;;
+            esac
+            ;;
+        passwd)
+            _cmd_passwd
+            ;;
+        backup)
+            _cmd_backup
+            ;;
+        restore)
+            _cmd_restore "$1"
+            ;;
+        reset)
+            _cmd_reset
+            ;;
+        power)
+            if [ "$#" -gt 0 ]; then
+                _sub=$1
+                shift
+            else
+                _sub=""
+            fi
+            _cmd_power "$_sub"
+            ;;
+        reboot)
+            _cmd_reboot "$1"
+            ;;
+        shutdown)
+            _cmd_shutdown "$1"
+            ;;
+        help|-h|--help)
+            _cmd_help
+            ;;
+        *)
+            _ctl_unknown "$_cmd"
+            ;;
+    esac
+}
+
+_main "$@"

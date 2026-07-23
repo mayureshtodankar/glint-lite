@@ -1,0 +1,20 @@
+Glint Lite
+Copyright © 2026 Mayuresh Todankar
+This NOTICE file provides licensing and attribution information for the Glint Lite project.
+
+Glint Lite is licensed under the GNU Affero General Public License version 3 (AGPL-3.0). See the LICENSE file for the complete license text.
+
+Third-Party Components
+----------------------
+Glint Lite is implemented in POSIX shell and integrates with host-provided
+services (web servers, init systems, and optional SELinux/AppArmor tooling).
+Those components remain under their respective upstream licenses and are not
+redistributed as part of the Glint Lite release archive.
+Where Glint Lite interoperates with software provided by the operating system or distribution, ownership and licensing of those components remain with their respective authors and projects.
+
+The standard Glint Lite release archive does not bundle third-party source code. Any future bundled third-party components will be identified in this NOTICE file together with their applicable copyright and license information.
+
+Project Information
+-------------------
+Project website: https://mayureshtodankar.com/glint
+Source repository: https://github.com/mayureshtodankar/glint-lite
