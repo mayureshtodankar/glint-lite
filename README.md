@@ -21,6 +21,38 @@ Built with POSIX shell (`/bin/sh`), CGI, and vanilla HTML/CSS/JS. No databases, 
 - Optional HTTP Basic Authentication and LAN-only access
 - Light, dark, and auto theme with localStorage persistence
 
+## Screenshots
+
+### Dashboard
+
+<p align="center">
+  <img src="docs/screenshots/Glint%20Lite%20-%20Home.png" alt="Glint Lite dashboard — light mode" width="720">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/Glint%20Lite%20-%20Home%20-%20Dark%20Mode.png" alt="Glint Lite dashboard — dark mode" width="720">
+</p>
+
+### Diagnostics
+
+<p align="center">
+  <img src="docs/screenshots/Glint%20Lite%20-%20Diagnostics.png" alt="Glint Lite diagnostics — light mode" width="720">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/Glint%20Lite%20-%20Diagnostics%20-%20Dark%20Mode.png" alt="Glint Lite diagnostics — dark mode" width="720">
+</p>
+
+### About
+
+<p align="center">
+  <img src="docs/screenshots/Glint%20Lite%20-%20About.png" alt="Glint Lite about — light mode" width="720">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/Glint%20Lite%20-%20About%20-%20Dark%20Mode.png" alt="Glint Lite about — dark mode" width="720">
+</p>
+
 ## Requirements
 
 - Linux with `/proc` filesystem
